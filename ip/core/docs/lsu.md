@@ -19,50 +19,40 @@ module lc_lsu
     input logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] addr_i,
     input logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] rs2_i,
 
+    output logic done_o,
+    output logic err_o,
+
     // Memory read signal
-    input  logic                                    re_i, 
+    input  logic re_i, 
+    input  logic mem_unsigned_i,
     output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] data_o,
 
     // Memory write signals
     input logic         we_i,
-    input logic         mem_unsigned_i,
+
+    // Memory access size
     input lc_mem_size_T mem_size_i,
 
-    output logic done_o,
-    output logic err_o,
-
     // OBI's interface
-    input  logic gnt, rvalid,
-    output logic req,
+    input  logic obi_gnt_i, obi_rvalid_i,
+    output logic obi_req_o, obi_rready_o,
 
-    input  obi_data_resp_t resp_payload,
-    output obi_data_req_t  req_payload
+    input  obi_data_resp_t obi_resp_payload_i,
+    output obi_data_req_t  obi_req_payload_o
 );
 ```
 # Operations
-## LSU
-- `done_o` is asserted when lsu operation finnish, including error response.
-- `err_o` is received from resp payload and active for one cycle. `err` is handled by the RAM.
+  - The LSU shall issue a read/write request in the same cycle new read/write request is received, provided the LSU is available.
+
+  - In LOAD operation, the lsu shall take the correct memory value and perform sign/zero extension based on `mem_unsigned_i` and `mem_size_i`. 
   
-LOAD operation(`re_i=1`)
-- Wait and take the according memory value, perform sign/zero extension depending on the `mem_unsigned_i` and `mem_size_i`.
-- `data_o` receives the result combinationally, and is active for one cycle.
-
-STORE operation (`we_i=1`)
-- Use `rs2_i` with the according `mem_size_i` to get the correct aligned `wdata`. 
-- No sign extension.
-
-## OBI
-- For STORE operation, assert `we`, send the `addr`, the according `wdata` based on `mem_size_i`, and `be` through OBI. 
-- For LOAD operation, deassert `we`, send the `addr` and the according `be` based on `mem_size_i`. `wdata` is ignored by memory.
-- In IDLE state, when `re_i || we_i`, assert `req` and send the data request payload accordingly to the input.
-- Keep `req` asserted and data request payload stable until `req && gnt`(request accepted) is sampled at a rising clock edge.
-- When the request is accepted, deassert `req` and wait for response.
-- When `rvalid` is HIGH, `rdata` can be received in LOAD, while this mean STORE response is available.
-- Takes a minimum one clock cycle counted from `req` HIGH to get the required data.
-
-# Assumption for current implementation
-- `re_i` and `we_i` remain asserted throughout the lsu operation and are deasserted when the core advances out of MEM stage upon `done_o`.
+  - In STORE operation, the lsu shall take the correct portion of `rs2_i` and place it in the corresponding byte lanes of the OBI write data. No sign extension shall be performed.
+  
+  - The lsu shall assert `done_o` for one cycle upon completion of either LOAD or STORE operation, with valid load data in the case of successful LOAD operation.
+  
+  - The lsu decouples OBI transaction from its output interface.
+  
+  - Assume `re_i`, `we_i`, and all operation input signals remain stable until `req && gnt` handshake.
   
 # Done when
 - [ ] Verilator lint passes with `-Wall`
