@@ -36,9 +36,14 @@ async def reset(dut):
 async def re_en_pulse(dut):
     dut.re_i.value = 1
     await ReadOnly()
-    assert dut.req.value == 1, "req signal should remain HIGH when re_i is HIGH"
+
+    while not (dut.req.value == 1 and dut.gnt.value == 1):
+        assert dut.req.value == 1, "req signal should remain HIGH until grant"
+        await FallingEdge(dut.clk_i)
+        await ReadOnly()
+
     await RisingEdge(dut.clk_i)
-    await FallingEdge(dut.clk_i)
+
     dut.re_i.value = 0
 
 
@@ -153,8 +158,9 @@ async def random_test(dut):
 
         monitor = cocotb.start_soon(control_monitor(dut,pc))
         if_monitor = cocotb.start_soon(if_model(dut, rom ,pc))
+        re_task = cocotb.start_soon(re_en_pulse(dut))
 
-        await re_en_pulse(dut)
+        await re_task
         await if_monitor
         await monitor
 
@@ -175,7 +181,7 @@ async def reset_mid_stream(dut):
 
 @cocotb.test()
 async def req_back_pressure(dut):
-    "GNT is held LOW for several cycles"
+    """GNT is held LOW for several cycles"""
     pc = 10 * 4
 
     cocotb.start_soon(Clock(dut.clk_i, 10, unit="ns").start())
@@ -187,18 +193,33 @@ async def req_back_pressure(dut):
     dut.pc_i.value = pc
     dut.ready_i.value = 1
 
-    monitor = cocotb.start_soon(control_monitor(dut,pc))
+    monitor = cocotb.start_soon(control_monitor(dut, pc))
     if_monitor = cocotb.start_soon(if_model(dut, rom, pc))
 
-    await re_en_pulse(dut)
+    # Assert re_i and hold until address handshake
+    dut.re_i.value = 1
 
     for _ in range(30):
         await RisingEdge(dut.clk_i)
         await ReadOnly()
+
         assert dut.gnt.value == 0, "gnt should be LOW"
 
+    # Release request backpressure
     await FallingEdge(dut.clk_i)
     dut.rom_en.value = 1
+
+    await ReadOnly()
+    assert dut.req.value == 1
+    assert dut.gnt.value == 1
+
+    # Address handshake
+    await RisingEdge(dut.clk_i)
+    await ReadOnly()
+
+    # Deassert re_i after address handshake
+    await FallingEdge(dut.clk_i)
+    dut.re_i.value = 0
 
     await monitor
     await if_monitor
@@ -223,9 +244,9 @@ async def if_output_back_pressure(dut):
 
     monitor = cocotb.start_soon(control_monitor(dut,pc))
     if_monitor = cocotb.start_soon(if_model(dut, rom, pc))
+    re_task = cocotb.start_soon(re_en_pulse(dut))
 
-    await re_en_pulse(dut)
-
+    await re_task
     await monitor
 
     for _ in range(30):
@@ -328,8 +349,9 @@ async def buffer_full_test(dut):
     dut.pc_i.value = pc1
 
     monitor1 = cocotb.start_soon(control_monitor(dut, pc1))
+    re_task1 = cocotb.start_soon(re_en_pulse(dut))
 
-    await re_en_pulse(dut)
+    await re_task1
     await monitor1
 
     assert dut.rvalid.value == 0
@@ -342,8 +364,9 @@ async def buffer_full_test(dut):
     dut.pc_i.value = pc2
 
     monitor2 = cocotb.start_soon(control_monitor(dut, pc2))
+    re_task2 = cocotb.start_soon(re_en_pulse(dut))
 
-    await re_en_pulse(dut)
+    await re_task2
     await ReadOnly()
 
     # Wait for the second OBI response

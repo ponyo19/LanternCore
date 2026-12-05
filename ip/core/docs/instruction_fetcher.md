@@ -18,22 +18,22 @@ module lc_if
     input logic re_i,
 
     input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] pc_i,
-    input  logic ready_o
+    input  logic ready_i,
     output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] instr_o,
     output logic done_o, err_o,
 
 
     // OBI's interface
-    input  logic gnt, rvalid,
-    output logic req,
+    input  logic obi_gnt_i, obi_rvalid_i,
+    output logic obi_req_o, obi_rready_o,
 
-    input  obi_inst_resp_t resp_payload,
-    output obi_inst_req_t  req_payload
+    input  obi_inst_resp_t obi_resp_payload,
+    output obi_inst_req_t  obi_req_payload
 );
 ```
 
 # Operations
-- The fetcher shall issue a read request to instruction memory in
+- The fetcher shall issue a read request to instruction memory in 
         the same cycle (or ≤ 1 cycle after) the core requests the next
         instruction.
 
@@ -51,10 +51,12 @@ module lc_if
         request; no sequential-PC assumption (branches need no flush).
 - The fetcher decouples OBI transaction from its output interface.
 
+- Assume `re_i` and `pc_i` is held stable until `req && gnt` handshake.
+
 ## IF
-- `instr_o` is received combinationally from `rdata` and is active until `done_o` and `ready_o` handshake. 
-- When `instr_o` contains the needed data, assert `done_o` until until `done_o` and `ready_o` handshake.
-- `err_o` is received combinationally from err resp payload and is active until `done_o` and `ready_o` handshake.
+- `instr_o` is received combinationally from `rdata` and is active until `done_o` and `ready_i` handshake. 
+- When `instr_o` contains the needed data, assert `done_o` until until `done_o` and `ready_i` handshake.
+- `err_o` is received combinationally from err resp payload and is active until `done_o` and `ready_i` handshake.
 - `err` happens when instruction rom received pc outside of its range, and is handled by the rom. 
 ## OBI
 - when synchronous `rst_ni` is LOW, reset the FSM to IDLE and deassert req.

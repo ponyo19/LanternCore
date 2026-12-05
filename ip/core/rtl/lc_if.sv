@@ -13,26 +13,16 @@ module lc_if
 
 
     // OBI's interface
-    input  logic gnt, rvalid,
-    output logic req, rready,
+    input  logic obi_gnt_i, obi_rvalid_i,
+    output logic obi_req_o, obi_rready_o,
 
-    input  obi_inst_resp_t resp_payload,
-    output obi_inst_req_t  req_payload
+    input  obi_inst_resp_t obi_resp_payload_i,
+    output obi_inst_req_t  obi_req_payload_o
 );
 
 // IF logic
-logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_int, pc_current;
-assign pc_int = (!obi_busy && re_i) ? pc_i : pc_current;
-
-always_ff @(posedge clk_i) begin: pc_hold_logic 
-    if (!rst_ni) begin
-        pc_current <= '0;
-    end else begin
-        if (re_i && !obi_busy) begin
-            pc_current <= pc_i;
-        end
-    end
-end
+logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_int;
+assign pc_int = pc_i;
 
 logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] instr_int, instr_r;
 logic rvalid_int, err_int, rready_int;
@@ -65,24 +55,20 @@ end
 
 // OBI logic
 typedef enum logic {
-    IDLE, PROCESS
+    OBI_TX_IDLE, OBI_TX_DATA
 } state_t;
 
 state_t state, state_next;
 
-logic req_r;
-logic obi_busy;
-assign obi_busy = req_r;
-assign rready   = rready_int;
-assign req      = (state == IDLE) && (req_r || re_i) && rst_ni;
+
+assign obi_rready_o = rready_int;
+assign obi_req_o    = re_i && rst_ni && (state == OBI_TX_IDLE);
 
 always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
-        req_r <= 1'b0;
-        state <= IDLE;
+        state  <= OBI_TX_IDLE;
     end else begin
-        state <= state_next;
-        req_r <= req && !gnt;
+        state  <= state_next;
     end
 end
 
@@ -91,31 +77,31 @@ always_comb begin
     instr_int   =    '0;
     err_int     =  1'b0;
     rvalid_int  =  1'b0;
-    req_payload = OBI_INST_REQ_RESET_VAL;
+    obi_req_payload_o = OBI_INST_REQ_RESET_VAL;
 
     case (state)
-        IDLE: begin
-            if (req) begin
-                req_payload.addr = pc_int;
-                if (gnt) begin
-                    state_next = PROCESS;
+        OBI_TX_IDLE: begin
+            if (obi_req_o) begin
+                obi_req_payload_o.addr = pc_int;
+                if (obi_gnt_i) begin
+                    state_next = OBI_TX_DATA;
                 end
             end
         end
 
-        PROCESS: begin
-            if (rvalid) begin
+        OBI_TX_DATA: begin
+            if (obi_rvalid_i) begin
                 rvalid_int = 1'b1;
-                instr_int  = resp_payload.rdata;
-                err_int    = resp_payload.err;
+                instr_int  = obi_resp_payload_i.rdata;
+                err_int    = obi_resp_payload_i.err;
                 if (rready_int) begin
-                    state_next = IDLE;
+                    state_next = OBI_TX_IDLE;
                 end
             end
         end
 
         default: begin
-            state_next = IDLE;
+            state_next = OBI_TX_IDLE;
         end
     endcase
 end
