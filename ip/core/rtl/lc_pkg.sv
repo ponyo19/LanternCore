@@ -9,6 +9,11 @@ package lc_pkg;
         DATA_WIDTH: 32
     };
 
+    typedef enum logic [2:0] {
+        LSU_MISALIGNED_ERR  = 'h00,
+        LSU_BUS_ERR         = 'h01
+    } lc_err_t;
+
     typedef enum logic [3:0] {   // {funct7[5], funct3}
     ALU_ADD  = 4'b0000,  ALU_SUB = 4'b1000,
     ALU_SLL  = 4'b0001,  ALU_SLT = 4'b0010,
