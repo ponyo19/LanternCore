@@ -59,14 +59,15 @@ typedef enum logic {
 } state_t;
 
 state_t state, state_next;
+logic address_handshake;
 
-
-assign obi_rready_o = rready_int;
-assign obi_req_o    = re_i && rst_ni && (state == OBI_TX_IDLE);
+assign obi_rready_o      = rready_int;
+assign obi_req_o         = re_i && rst_ni;
+assign address_handshake = obi_req_o && obi_gnt_i;
 
 always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
-        state  <= OBI_TX_IDLE;
+        state <= OBI_TX_IDLE;
     end else begin
         state  <= state_next;
     end
@@ -77,12 +78,12 @@ always_comb begin
     instr_int   =    '0;
     err_int     =  1'b0;
     rvalid_int  =  1'b0;
-    obi_req_payload_o = OBI_INST_REQ_RESET_VAL;
+    obi_req_payload_o      = OBI_INST_REQ_RESET_VAL;
+    obi_req_payload_o.addr = pc_int;
 
     case (state)
         OBI_TX_IDLE: begin
             if (obi_req_o) begin
-                obi_req_payload_o.addr = pc_int;
                 if (obi_gnt_i) begin
                     state_next = OBI_TX_DATA;
                 end
@@ -95,7 +96,12 @@ always_comb begin
                 instr_int  = obi_resp_payload_i.rdata;
                 err_int    = obi_resp_payload_i.err;
                 if (rready_int) begin
-                    state_next = OBI_TX_IDLE;
+                    if (address_handshake) begin
+                        state_next = OBI_TX_DATA;
+                    end
+                    else begin
+                        state_next = OBI_TX_IDLE;
+                    end
                 end
             end
         end

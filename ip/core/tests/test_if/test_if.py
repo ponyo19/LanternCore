@@ -25,7 +25,6 @@ async def reset(dut):
     assert dut.instr_o.value == 0
     assert dut.err_o.value == 0
     assert dut.req.value == 0, "When reset, req signal should be LOW"
-    assert dut.req_payload.value == 0, "When reset, the addr should be 0"
     assert dut.gnt.value == 0, "When reset, gnt signal should be LOW"
     assert dut.rvalid.value == 0, "When reset, rvalid signal should be LOW"
 
@@ -67,9 +66,6 @@ async def control_monitor(dut, pc):
     await ReadOnly()
 
     # PROCESS
-    assert dut.req.value == 0, "The req signal should be LOW at transaction phase"
-    assert dut.gnt.value == 0, "The gnt signal should be LOW at transaction phase"
-
     delay = 0
 
     while dut.rvalid.value == 0:
@@ -270,7 +266,7 @@ async def back_to_back(dut):
     cocotb.start_soon(Clock(dut.clk_i, 10, unit="ns").start())
 
     await reset(dut)
-    await FallingEdge(dut.clk_i)
+    await RisingEdge(dut.clk_i)
 
     NUM_FETCHES = 20
     pcs = [i * 4 for i in random.sample(range(ROM_SIZE), NUM_FETCHES)]
@@ -293,14 +289,11 @@ async def back_to_back(dut):
         await ReadOnly()
 
         # PROCESS
-        assert dut.req.value == 0
-        assert dut.gnt.value == 0
-
         while dut.rvalid.value == 0:
             await RisingEdge(dut.clk_i)
             await ReadOnly()
 
-        await FallingEdge(dut.clk_i)
+        await RisingEdge(dut.clk_i)
 
         if i < NUM_FETCHES - 1:
             dut.pc_i.value = pcs[i + 1]
