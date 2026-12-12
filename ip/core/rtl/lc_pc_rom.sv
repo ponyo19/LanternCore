@@ -81,7 +81,7 @@ always_comb begin
     case (state) 
         OBI_RX_IDLE: begin
             if (obi_req_i) begin
-                obi_gnt_o  = 1;
+                obi_gnt_o  = 1'b1;
                 state_next = OBI_RX_DATA;
             end
         end
@@ -91,7 +91,13 @@ always_comb begin
                 obi_resp_payload_o.err   = err_int;
                 obi_resp_payload_o.rdata = rdata_int;
                 if (obi_rready_i) begin
-                    state_next = OBI_RX_IDLE;
+                    if (obi_req_i) begin
+                        obi_gnt_o = 1'b1;
+                        state_next = OBI_RX_DATA;
+                    end 
+                    else begin
+                        state_next = OBI_RX_IDLE;
+                    end
                 end
             end
         end
