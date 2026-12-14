@@ -66,6 +66,10 @@ module lc_if
 - When `rvalid` is HIGH, the instruction can be received from `rdata`.
 - Takes a minimum one clock cycle counted from `req` HIGH to get the required data.
 
+- Max outstanding transactions: 1
+- New request cannot be accepted when waiting for rvalid
+- `data_o` is a combinational path from rdata
+
 
 # Done when
 
