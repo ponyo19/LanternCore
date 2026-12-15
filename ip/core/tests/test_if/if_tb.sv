@@ -4,7 +4,7 @@ module if_tb
 #(
     parameter ROM_FILE = "test_rom.hex",
     parameter ROM_SIZE = 256,
-    parameter L_MEM = 3
+    parameter L_MEM = 0
 )(
     input logic clk_i,
     input logic rst_ni,

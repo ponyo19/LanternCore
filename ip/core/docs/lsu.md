@@ -61,7 +61,7 @@ module lc_lsu
 
   - OBI: Max outstanding transactions: 1
   - OBI: New request cannot be accepted when waiting for rvalid
-  - OBI: Is data_o is a combinational path from rdata
+  - OBI: `data_o` is a combinational path from rdata
   
 # Done when
 [ ] All 8 ops (LB/LH/LW/LBU/LHU, SB/SH/SW) at every legal byte offset
