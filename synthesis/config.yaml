@@ -1,0 +1,18 @@
+DESIGN_NAME: lc_lsu
+CLOCK_PORT: clk_i
+CLOCK_PERIOD: 12
+USE_SLANG: true
+VERILOG_FILES:
+  - dir::../ip/interconnect/OBI/rtl/obi_pkg.sv
+  - dir::../ip/interconnect/OBI/rtl/obi_example_s.sv
+  - dir::../ip/core/rtl/lc_pkg.sv
+  - dir::../ip/core/rtl/lc_alu.sv
+  - dir::../ip/core/rtl/lc_branch_unit.sv
+  - dir::../ip/core/rtl/lc_decoder.sv
+  - dir::../ip/core/rtl/lc_imm_gen.sv
+  - dir::../ip/core/rtl/lc_regfile.sv
+  - dir::../ip/core/rtl/lc_if.sv
+  - dir::../ip/core/rtl/lc_pc_rom.sv
+  - dir::../ip/core/rtl/lc_core.sv
+  - dir::../ip/core/rtl/lc_lsu.sv
+  - dir::../ip/core/rtl/lc_ram.sv

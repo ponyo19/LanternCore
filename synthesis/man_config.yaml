@@ -1,0 +1,13 @@
+#Top level module name
+DESIGN_NAME: lc_if
+#Files path (only synthesizes the files according to the top level, redundants are ok)
+VERILOG_FILES: 
+- ../ip/core/rtl/lc_pkg.sv
+- ../ip/interconnect/OBI/rtl/obi_pkg.sv
+- ../ip/core/rtl/lc_if.sv
+
+USE_SLANG: true
+
+#Clock
+CLOCK_PORT: clk_i
+CLOCK_PERIOD: 12 
