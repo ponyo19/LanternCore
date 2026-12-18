@@ -7,7 +7,8 @@ module lc_if
     input logic re_i,
 
     input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] pc_i,
-    input  logic ready_i,
+    input  logic ready_i,           // Downstream (IF/ID) accepts instr_o this cycle
+    output logic ready_o,           // Request (re_i, pc_i) accepted this cycle
     output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] instr_o,
     output logic done_o, err_o,
 
@@ -60,10 +61,17 @@ typedef enum logic {
 
 state_t state, state_next;
 logic address_handshake;
+logic can_issue;
+
+// A new request may go out when nothing is outstanding, or in the cycle the
+// outstanding response is accepted (back-to-back). This keeps at most one
+// request in flight on the OBI bus.
+assign can_issue         = (state == OBI_TX_IDLE) || (obi_rvalid_i && rready_int);
 
 assign obi_rready_o      = rready_int;
-assign obi_req_o         = re_i && rst_ni;
+assign obi_req_o         = re_i && rst_ni && can_issue;
 assign address_handshake = obi_req_o && obi_gnt_i;
+assign ready_o           = address_handshake;
 
 always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
