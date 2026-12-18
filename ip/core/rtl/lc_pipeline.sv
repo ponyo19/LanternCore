@@ -90,7 +90,7 @@ module lc_pipeline
     logic           id_fire;            // ID instruction moves into EX
 
     // IF
-    logic           if_req_hs;          // Fetch request accepted
+    logic           if_fire;            // Fetch request accepted
     logic           if_consume;         // Fetch response accepted (taken or dropped)
     logic           if_take;            // Fetch response written into IF/ID
 
@@ -109,9 +109,11 @@ module lc_pipeline
     lc_ctrl_t       id_ctrl;
     lc_id_ex_t      id_ex_next;
 
+    /* verilator lint_off UNUSEDSIGNAL */
     // TODO: Define what to do with these (FENCE is a NOP for now)
     logic           id_fence, id_ecall, id_ebreak;
     logic           id_illegal;
+    /* verilator lint_on UNUSEDSIGNAL */
 
     // EX
     logic [31:0]    alu_op_a;
@@ -144,12 +146,12 @@ module lc_pipeline
     // target address comes from a register, not from the EX path.
     assign if_re_o   = rst_ni && !flush && (!if_pend || if_consume);
     assign if_pc_o   = pc_reg;
-    assign if_req_hs = if_re_o && if_ready_i;
+    assign if_fire   = if_re_o && if_ready_i;
 
     // Next fetch address: branch target on flush, +4 once the current
     // address is accepted by IF, otherwise hold.
     assign pc_next = flush     ? branch_pc      :
-                     if_req_hs ? pc_reg + 32'd4 :
+                     if_fire   ? pc_reg + 32'd4 :
                                  pc_reg;
 
     always_ff @(posedge clk_i) begin : fetch_state
@@ -165,7 +167,7 @@ module lc_pipeline
         end else begin
             pc_reg <= pc_next;
 
-            if (if_req_hs) begin
+            if (if_fire) begin
                 if_pend_pc <= pc_reg;
                 if_pend    <= 1'b1;
             end else if (if_consume) begin
