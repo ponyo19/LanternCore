@@ -7,7 +7,9 @@
 //       the pending response is taken, so a 1-cycle memory gives 1 IPC.
 // ID  : decode + regfile read. The EX result is bypassed into ID, because the
 //       regfile is written on the same clock edge that ID moves into EX.
-// EX  : ALU, branch resolution, LSU access, write-back.
+//       The LSU request is also issued from ID (address = rs1 + imm via a
+//       dedicated adder, wdata = rs2, both after the bypass), gated by !flush.
+// EX  : ALU, branch resolution, LSU response (mem_o), write-back.
 //
 // Taken branch/jump in EX -> flush:
 //   - IF/ID and the instruction in ID are squashed.
@@ -19,8 +21,8 @@
 //   request : if_re_o && if_ready_i     (if_ready_i = request accepted, i.e. OBI gnt)
 //   response: if_done_i && if_ready_o   (if_ready_o = IF/ID takes or drops it)
 // LSU handshake (pipeline <-> lc_lsu):
-//   request : (lsu_re_o || lsu_we_o) && lsu_ready_i
-//   response: lsu_done_i (one per accepted request)
+//   request : (lsu_re_o || lsu_we_o) && lsu_ready_i   -- issued from ID
+//   response: lsu_done_i (one per accepted request)   -- consumed in EX
 module lc_pipeline
     import lc_pkg::*;
 (
@@ -80,7 +82,8 @@ module lc_pipeline
 
     // Global control signals
     logic           stall_if;           // IF delivers no instruction to IF/ID this cycle
-    logic           stall_lsu;          // EX holds a load/store that has not completed
+    logic           stall_lsu;          // ID load/store request not accepted by the LSU
+    logic           stall_ex;           // EX load/store waiting for lsu_done_i
     logic           flush;              // Taken branch/jump in EX
     logic           ex_done;            // EX instruction completes this cycle
     logic           ex_ready;           // ID/EX can load this cycle
@@ -96,6 +99,9 @@ module lc_pipeline
     logic [4:0]     id_rs2_addr;
     logic [31:0]    id_rf_rs1;          // RS1 from regfile
     logic [31:0]    id_rf_rs2;          // RS2 from regfile
+    logic [31:0]    id_rs1;             // Selected RS1 (after bypass)
+    logic [31:0]    id_rs2;             // Selected RS2 (after bypass)
+    logic           id_is_mem;          // ID holds a valid load/store
     logic           id_bypass_rs1;      // 1 = take RS1 from EX write-back
     logic           id_bypass_rs2;      // 1 = take RS2 from EX write-back
     logic [4:0]     id_rd_addr;
@@ -118,9 +124,7 @@ module lc_pipeline
     logic [31:0]    branch_pc;          // Branch target PC address
     logic           branch_sl;          // Branch taken
 
-    logic           ex_is_mem;          // EX holds a load/store
-    logic           lsu_req;            // Load/store request pending
-    logic           lsu_wait;           // Request accepted, waiting for lsu_done_i
+    logic           ex_is_mem;          // EX holds a load/store (request already accepted)
 
     logic           wb_we;              // Regfile write enable
     logic [4:0]     wb_rd_addr;         // Target writeback register
@@ -131,7 +135,7 @@ module lc_pipeline
     // ==================================================
     // IF/ID can take a new instruction if it is empty or its instruction moves on.
     // While dropping (or flushing) the response is always accepted and discarded.
-    assign if_ready_o = if_drop || flush || !if_id_valid_reg || ex_ready;
+    assign if_ready_o = if_drop || flush || !if_id_valid_reg || (ex_ready && !stall_lsu);
     assign if_consume = if_done_i && if_ready_o;
     assign if_take    = if_consume && !if_drop && !flush;
     assign stall_if   = !if_take;
@@ -249,17 +253,33 @@ module lc_pipeline
     assign id_bypass_rs1 = wb_we && (wb_rd_addr == id_rs1_addr);
     assign id_bypass_rs2 = wb_we && (wb_rd_addr == id_rs2_addr);
 
+    assign id_rs1 = id_bypass_rs1 ? wb_rd_data : id_rf_rs1;
+    assign id_rs2 = id_bypass_rs2 ? wb_rd_data : id_rf_rs2;
+
+    // LSU request from ID. Issued only when ID can move into EX this cycle,
+    // so an accepted request always advances (no double issue).
+    assign id_is_mem = if_id_valid_reg && (id_ctrl.mem_re || id_ctrl.mem_we);
+
+    assign lsu_addr_o         = id_rs1 + id_imm;
+    assign lsu_wdata_o        = id_rs2;
+    assign lsu_re_o           = id_is_mem && id_ctrl.mem_re && !flush && ex_ready;
+    assign lsu_we_o           = id_is_mem && id_ctrl.mem_we && !flush && ex_ready;
+    assign lsu_mem_size_o     = id_ctrl.mem_size;
+    assign lsu_mem_unsigned_o = id_ctrl.mem_unsigned;
+
+    assign stall_lsu = id_is_mem && !lsu_ready_i;
+
     always_comb begin
         id_ex_next         = '0;
         id_ex_next.pc      = if_id_reg.pc;
-        id_ex_next.rs1     = id_bypass_rs1 ? wb_rd_data : id_rf_rs1;
-        id_ex_next.rs2     = id_bypass_rs2 ? wb_rd_data : id_rf_rs2;
+        id_ex_next.rs1     = id_rs1;
+        id_ex_next.rs2     = id_rs2;
         id_ex_next.imm     = id_imm;
         id_ex_next.rd_addr = id_rd_addr;
         id_ex_next.ctrl    = id_ctrl;
     end
 
-    assign id_fire = if_id_valid_reg && ex_ready && !flush;
+    assign id_fire = if_id_valid_reg && ex_ready && !stall_lsu && !flush;
 
     always_ff @(posedge clk_i) begin : id_ex_stage
         if (!rst_ni) begin
@@ -314,30 +334,11 @@ module lc_pipeline
 
     assign flush = id_ex_valid_reg && branch_sl;
 
-    // LSU: issue once, then wait for the response
+    // LSU response: the request was accepted in ID, EX waits for the data
     assign ex_is_mem = id_ex_valid_reg && (id_ex_reg.ctrl.mem_re || id_ex_reg.ctrl.mem_we);
-    assign lsu_req   = ex_is_mem && !lsu_wait;
-
-    assign lsu_addr_o         = alu_result;
-    assign lsu_wdata_o        = id_ex_reg.rs2;
-    assign lsu_re_o           = lsu_req && id_ex_reg.ctrl.mem_re;
-    assign lsu_we_o           = lsu_req && id_ex_reg.ctrl.mem_we;
-    assign lsu_mem_size_o     = id_ex_reg.ctrl.mem_size;
-    assign lsu_mem_unsigned_o = id_ex_reg.ctrl.mem_unsigned;
-
-    always_ff @(posedge clk_i) begin : lsu_wait_state
-        if (!rst_ni) begin
-            lsu_wait <= 1'b0;
-        end else if (lsu_wait && lsu_done_i) begin
-            lsu_wait <= 1'b0;
-        end else if (lsu_req && lsu_ready_i) begin
-            lsu_wait <= 1'b1;
-        end
-    end
-
-    assign ex_done   = !ex_is_mem || (lsu_wait && lsu_done_i);
-    assign stall_lsu = id_ex_valid_reg && !ex_done;     // waiting for LSU accept or data
-    assign ex_ready  = !stall_lsu;                      // ID/EX can load
+    assign ex_done   = !ex_is_mem || lsu_done_i;
+    assign stall_ex  = id_ex_valid_reg && !ex_done;
+    assign ex_ready  = !stall_ex;                       // ID/EX can load
 
     // Write-back
     // TODO: suppress write-back on a faulting load once traps are defined
@@ -356,7 +357,7 @@ module lc_pipeline
     // Errors
     // TODO: replace with traps. For now: raw error pulse, pipeline keeps going.
     // ==================================================
-    assign err_o      = (lsu_wait && lsu_done_i && lsu_err_i) || (if_take && if_err_i);
+    assign err_o      = (ex_is_mem && lsu_done_i && lsu_err_i) || (if_take && if_err_i);
     assign err_type_o = lsu_err_type_i;
 
 endmodule
