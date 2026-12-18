@@ -88,7 +88,7 @@ lc_if if_u (
     .obi_req_payload_o(req_payload)
 );
 
-lc_pc_rom #(
+mem_obi_rom #(
     .ROM_FILE(ROM_FILE),
     .ROM_SIZE(ROM_SIZE)
 ) rom_u (

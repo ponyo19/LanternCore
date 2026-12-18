@@ -7,7 +7,7 @@ TOPLEVEL_LANG = verilog
 VERILOG_SOURCES += $(CURDIR)/../../rtl/lc_pkg.sv
 VERILOG_SOURCES += $(CURDIR)/../../../interconnect/OBI/rtl/obi_pkg.sv
 VERILOG_SOURCES += $(CURDIR)/../../rtl/lc_if.sv
-VERILOG_SOURCES += $(CURDIR)/../../rtl/lc_pc_rom.sv
+VERILOG_SOURCES += $(CURDIR)/../../../memory/rtl/mem_obi_rom.sv
 VERILOG_SOURCES += $(CURDIR)/if_tb.sv
 
 
