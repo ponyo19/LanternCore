@@ -1,4 +1,4 @@
-module lc_pc_rom
+module mem_obi_rom
     import lc_pkg::*;
     import obi_pkg::*;
 #(
@@ -17,11 +17,11 @@ module lc_pc_rom
     output obi_inst_resp_t obi_resp_payload_o
 );
 
-logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_rom [0:ROM_SIZE-1];
+logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] rom [0:ROM_SIZE-1];
 
 initial begin
     if (ROM_FILE != "") begin
-        $readmemh(ROM_FILE, pc_rom);
+        $readmemh(ROM_FILE, rom);
     end
 end
 
@@ -46,7 +46,7 @@ always_ff @(posedge clk_i) begin
                 rdata_int <=   '0;
             end else begin
                 err_int   <= 1'b0;
-                rdata_int <= pc_rom[obi_req_payload_i.addr >> 2];
+                rdata_int <= rom[obi_req_payload_i.addr >> 2];
             end
 
         end else begin

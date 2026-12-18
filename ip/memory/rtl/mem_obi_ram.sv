@@ -1,4 +1,4 @@
-module lc_ram
+module mem_obi_ram
     import lc_pkg::*;
     import obi_pkg::*;
 #(
