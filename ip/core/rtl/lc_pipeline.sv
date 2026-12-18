@@ -128,7 +128,7 @@ module lc_pipeline
 
     logic           wb_we;              // Regfile write enable
     logic [4:0]     wb_rd_addr;         // Target writeback register
-    logic [31:0]    wb_rd_data;         // Write-back data (ALU / LSU / PC+4)
+    logic [31:0]    wb_rd_data;         // Write-back data: alu_o / mem_o
 
     // ==================================================
     // IF
@@ -300,7 +300,11 @@ module lc_pipeline
             OPA_PC:  alu_op_a = id_ex_reg.pc;
             default: alu_op_a = '0;             // OPA_ZERO
         endcase
-        alu_op_b = (id_ex_reg.ctrl.op_b_sel == OPB_IMM) ? id_ex_reg.imm : id_ex_reg.rs2;
+        unique case (id_ex_reg.ctrl.op_b_sel)
+            OPB_IMM: alu_op_b = id_ex_reg.imm;
+            OPB_4:   alu_op_b = 32'd4;              // return address PC+4
+            default: alu_op_b = id_ex_reg.rs2;      // OPB_RS2
+        endcase
     end
 
     lc_alu #(
@@ -345,13 +349,7 @@ module lc_pipeline
     assign wb_rd_addr = id_ex_reg.rd_addr;
     assign wb_we      = id_ex_valid_reg && ex_done && id_ex_reg.ctrl.rd_we && (wb_rd_addr != 5'd0);
 
-    always_comb begin
-        unique case (id_ex_reg.ctrl.wb_sel)
-            WB_MEM:  wb_rd_data = lsu_data_i;
-            WB_PC4:  wb_rd_data = id_ex_reg.pc + 32'd4;
-            default: wb_rd_data = alu_result;   // WB_ALU
-        endcase
-    end
+    assign wb_rd_data = (id_ex_reg.ctrl.wb_sel == WB_MEM) ? lsu_data_i : alu_result;
 
     // ==================================================
     // Errors
