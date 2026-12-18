@@ -15,7 +15,8 @@ module if_tb
     input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_i,
     output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] instr_o,
 
-    output logic done_o, err_o
+    output logic done_o, err_o,
+    output logic ready_o
 );
 localparam DELAY_WIDTH = (L_MEM > 0) ? $clog2(L_MEM + 1) : 1;
 logic [DELAY_WIDTH-1:0] delay_cnt;
@@ -72,6 +73,7 @@ lc_if if_u (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
     .ready_i(ready_i),
+    .ready_o(ready_o),
     .re_i(re_i),
     .pc_i(pc_i),
     .instr_o(instr_o),
