@@ -78,6 +78,8 @@ module lc_pipeline
     logic           id_ex_valid_reg;    // 1 = valid; 0 = bubble
 
     // Global control signals
+    logic           stall_if;           // IF delivers no instruction to IF/ID this cycle
+    logic           stall_lsu;          // EX holds a load/store that has not completed
     logic           flush;              // Taken branch/jump in EX
     logic           ex_done;            // EX instruction completes this cycle
     logic           ex_ready;           // ID/EX can load this cycle
@@ -131,6 +133,7 @@ module lc_pipeline
     assign if_ready_o = if_drop || flush || !if_id_valid_reg || ex_ready;
     assign if_consume = if_done_i && if_ready_o;
     assign if_take    = if_consume && !if_drop && !flush;
+    assign stall_if   = !if_take;
 
     // Keep at most one fetch in flight. No request in the flush cycle, so the
     // target address comes from a register, not from the EX path.
@@ -169,7 +172,7 @@ module lc_pipeline
             if_id_reg       <= '0;
         end else if (flush) begin
             if_id_valid_reg <= 1'b0;
-        end else if (if_take) begin
+        end else if (!stall_if) begin
             if_id_valid_reg <= 1'b1;
             if_id_reg.pc    <= if_pend_pc;
             if_id_reg.instr <= if_instr_i;
@@ -324,8 +327,9 @@ module lc_pipeline
         end
     end
 
-    assign ex_done  = !ex_is_mem || (lsu_wait && lsu_done_i);
-    assign ex_ready = !id_ex_valid_reg || ex_done;
+    assign ex_done   = !ex_is_mem || (lsu_wait && lsu_done_i);
+    assign stall_lsu = id_ex_valid_reg && !ex_done;     // waiting for LSU accept or data
+    assign ex_ready  = !stall_lsu;                      // ID/EX can load
 
     // Write-back
     // TODO: suppress write-back on a faulting load once traps are defined
