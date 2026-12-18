@@ -38,8 +38,9 @@ class lc_alu_op_a_sel:
     OPA_ZERO    = 0b10
 
 class lc_alu_op_b_sel:
-    OPB_RS2     = 0b0
-    OPB_IMM     = 0b1
+    OPB_RS2     = 0b00
+    OPB_IMM     = 0b01
+    OPB_4       = 0b10
 
 class lc_mem_size_t:
     MEM_B       = 0b00
@@ -47,9 +48,8 @@ class lc_mem_size_t:
     MEM_W       = 0b10
 
 class lc_wb_sel_t:
-    WB_ALU      = 0b00
-    WB_MEM      = 0b01
-    WB_PC4      = 0b10
+    WB_ALU      = 0b0
+    WB_MEM      = 0b1
 
 SIGNALS = [
     "alu_op_o",
@@ -85,6 +85,7 @@ CONSTANTS = {
     # Operand B
     "OPB_RS2": lc_alu_op_b_sel.OPB_RS2,
     "OPB_IMM": lc_alu_op_b_sel.OPB_IMM,
+    "OPB_4":   lc_alu_op_b_sel.OPB_4,
 
     # Memory
     "MEM_B": lc_mem_size_t.MEM_B,
@@ -94,7 +95,6 @@ CONSTANTS = {
     # Writeback
     "WB_ALU": lc_wb_sel_t.WB_ALU,
     "WB_MEM": lc_wb_sel_t.WB_MEM,
-    "WB_PC4": lc_wb_sel_t.WB_PC4,
 }
 
 "bitstring slice"

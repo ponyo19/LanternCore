@@ -30,9 +30,10 @@ package lc_pkg;
         OPA_ZERO    = 2'b10
     } lc_alu_op_a_sel_t;
 
-    typedef enum logic [0:0] {
-        OPB_RS2     = 1'b0,
-        OPB_IMM     = 1'b1
+    typedef enum logic [1:0] {
+        OPB_RS2     = 2'b00,
+        OPB_IMM     = 2'b01,
+        OPB_4       = 2'b10        // constant 4: return address PC+4 for JAL/JALR
     } lc_alu_op_b_sel_t;
 
     typedef enum logic [1:0] {
@@ -41,21 +42,20 @@ package lc_pkg;
         MEM_W       = 2'b10
     } lc_mem_size_t;
 
-    typedef enum logic [1:0] {
-        WB_ALU      = 2'b00,
-        WB_MEM      = 2'b01,
-        WB_PC4      = 2'b10
+    typedef enum logic [0:0] {
+        WB_ALU      = 1'b0,
+        WB_MEM      = 1'b1
     } lc_wb_sel_t;
 
     // Decoder output, carried ID -> EX
     typedef struct packed {
         lc_alu_op_t         alu_op;
         lc_alu_op_a_sel_t   op_a_sel;       // rs1 / pc / zero
-        lc_alu_op_b_sel_t   op_b_sel;       // rs2 / imm
+        lc_alu_op_b_sel_t   op_b_sel;       // rs2 / imm / 4
         logic               branch, jal, jalr;
         logic [2:0]         branch_cond;    // funct3 of the branch
         logic               rd_we;
-        lc_wb_sel_t         wb_sel;         // alu / mem / pc+4
+        lc_wb_sel_t         wb_sel;         // alu / mem
         lc_mem_size_t       mem_size;
         logic               mem_unsigned;
         logic               mem_re, mem_we;
