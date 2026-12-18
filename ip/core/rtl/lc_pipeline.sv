@@ -67,6 +67,7 @@ module lc_pipeline
     // ==================================================
     // Program counter / fetch state
     logic [31:0]    pc_reg;             // Address of the next fetch request
+    logic [31:0]    pc_next;
     logic           if_pend;            // A fetch is in flight (requested, not yet taken)
     logic [31:0]    if_pend_pc;         // PC of the in-flight fetch
     logic           if_drop;            // In-flight fetch is wrong-path: discard its response
@@ -141,6 +142,12 @@ module lc_pipeline
     assign if_pc_o   = pc_reg;
     assign if_req_hs = if_re_o && if_ready_i;
 
+    // Next fetch address: branch target on flush, +4 once the current
+    // address is accepted by IF, otherwise hold.
+    assign pc_next = flush     ? branch_pc      :
+                     if_req_hs ? pc_reg + 32'd4 :
+                                 pc_reg;
+
     always_ff @(posedge clk_i) begin : fetch_state
         if (!rst_ni) begin
             pc_reg     <= LC_CONFIG_DEFAULT.BOOT_ADDR;
@@ -148,12 +155,13 @@ module lc_pipeline
             if_pend_pc <= '0;
             if_drop    <= 1'b0;
         end else if (flush) begin
-            pc_reg  <= branch_pc;
+            pc_reg  <= pc_next;
             if_pend <= if_pend && !if_consume;
             if_drop <= if_pend && !if_consume;
         end else begin
+            pc_reg <= pc_next;
+
             if (if_req_hs) begin
-                pc_reg     <= pc_reg + 32'd4;
                 if_pend_pc <= pc_reg;
                 if_pend    <= 1'b1;
             end else if (if_consume) begin
