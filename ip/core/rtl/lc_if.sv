@@ -8,6 +8,7 @@ module lc_if
 
     input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] pc_i,
     input  logic ready_i,
+    output logic ready_o,
     output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] instr_o,
     output logic done_o, err_o,
 
@@ -25,7 +26,7 @@ logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_int;
 assign pc_int = pc_i;
 
 logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] instr_int, instr_r;
-logic rvalid_int, err_int, rready_int;
+logic rvalid_int, err_int;
 logic reg_full, err_r;
 assign instr_o = reg_full ? instr_r : instr_int;
 assign err_o   = reg_full ? err_r   : err_int;
@@ -36,19 +37,16 @@ always_ff @(posedge clk_i) begin: instruction_hold_logic
         instr_r    <=   '0;
         reg_full   <= 1'b0;
         err_r      <= 1'b0;
-        rready_int <= 1'b1;
     end else begin
         if (rvalid_int && !ready_i && !reg_full) begin
             instr_r    <= instr_int;
             err_r      <= err_int;
             reg_full   <= 1'b1;
-            rready_int <= 1'b0;
         end 
         
         else if (done_o && ready_i) begin
             reg_full   <= 0;
             err_r      <= 0;
-            rready_int <= 1'b1;
         end
     end
 end
@@ -59,11 +57,15 @@ typedef enum logic {
 } state_t;
 
 state_t state, state_next;
-logic address_handshake;
+logic obi_addr_handshake;
+logic can_issue;
+assign can_issue = ((state == OBI_TX_IDLE) || ((state == OBI_TX_DATA) && obi_rvalid_i && !reg_full));
+assign ready_o   = rst_ni && can_issue && obi_gnt_i;
 
-assign obi_rready_o      = rready_int;
-assign obi_req_o         = re_i && rst_ni;
-assign address_handshake = obi_req_o && obi_gnt_i;
+assign obi_req_o          = can_issue && re_i && rst_ni;
+assign obi_addr_handshake = obi_req_o && obi_gnt_i;
+assign obi_rready_o       = !reg_full;
+
 
 always_ff @(posedge clk_i) begin
     if (!rst_ni) begin
@@ -83,11 +85,9 @@ always_comb begin
 
     case (state)
         OBI_TX_IDLE: begin
-            if (obi_req_o) begin
-                if (obi_gnt_i) begin
+            if (obi_addr_handshake) begin
                     state_next = OBI_TX_DATA;
                 end
-            end
         end
 
         OBI_TX_DATA: begin
@@ -95,13 +95,8 @@ always_comb begin
                 rvalid_int = 1'b1;
                 instr_int  = obi_resp_payload_i.rdata;
                 err_int    = obi_resp_payload_i.err;
-                if (rready_int) begin
-                    if (address_handshake) begin
-                        state_next = OBI_TX_DATA;
-                    end
-                    else begin
-                        state_next = OBI_TX_IDLE;
-                    end
+                if (obi_rready_o) begin
+                    state_next = obi_addr_handshake ? OBI_TX_DATA : OBI_TX_IDLE;
                 end
             end
         end

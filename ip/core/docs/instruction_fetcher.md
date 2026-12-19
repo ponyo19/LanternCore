@@ -19,6 +19,7 @@ module lc_if
 
     input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] pc_i,
     input  logic ready_i,
+    output logic ready_o,
     output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] instr_o,
     output logic done_o, err_o,
 
@@ -52,6 +53,10 @@ module lc_if
 - The fetcher decouples OBI transaction from its output interface.
 
 - Assume `re_i` and `pc_i` is held stable until `req && gnt` handshake.
+
+- OBI: Max outstanding transactions: 1
+
+- OBI: New request cannot be accepted when waiting for rvalid
 
 ## IF
 - `instr_o` is received combinationally from `rdata` and is active until `done_o` and `ready_i` handshake. 
