@@ -35,12 +35,8 @@ module lc_lsu
     // Memory access size
     input lc_mem_size_T mem_size_i,
 
-    // OBI's interface
-    input  logic obi_gnt_i, obi_rvalid_i,
-    output logic obi_req_o, obi_rready_o,
-
-    input  obi_resp_t obi_resp_payload_i,
-    output obi_req_t  obi_req_payload_o
+    // OBI's interface (see ip/interconnect/OBI/rtl/obi_if.sv)
+    obi_if.manager obi
 );
 ```
 # Operations

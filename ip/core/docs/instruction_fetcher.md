@@ -23,12 +23,8 @@ module lc_if
     output logic done_o, err_o,
 
 
-    // OBI's interface
-    input  logic obi_gnt_i, obi_rvalid_i,
-    output logic obi_req_o, obi_rready_o,
-
-    input  obi_resp_t obi_resp_payload,
-    output obi_req_t  obi_req_payload
+    // OBI's interface (see ip/interconnect/OBI/rtl/obi_if.sv)
+    obi_if.manager obi
 );
 ```
 

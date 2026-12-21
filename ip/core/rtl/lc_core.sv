@@ -12,18 +12,10 @@ module lc_core
     output lc_err_t err_type_o,
 
     // OBI port IF
-    input  logic if_obi_gnt_i, if_obi_rvalid_i,
-    output logic if_obi_req_o, if_obi_rready_o,
-
-    input  obi_resp_t if_obi_resp_payload_i,
-    output obi_req_t  if_obi_req_payload_o,
+    obi_if.manager if_obi,
 
     // OBI port LSU
-    input  logic lsu_obi_gnt_i, lsu_obi_rvalid_i,
-    output logic lsu_obi_req_o, lsu_obi_rready_o,
-
-    input  obi_resp_t lsu_obi_resp_payload_i,
-    output obi_req_t  lsu_obi_req_payload_o
+    obi_if.manager lsu_obi
 );
 
     // Pipeline <-> IF
@@ -89,12 +81,7 @@ module lc_core
         .done_o             (if_done),
         .err_o              (if_err),
 
-        .obi_gnt_i          (if_obi_gnt_i),
-        .obi_rvalid_i       (if_obi_rvalid_i),
-        .obi_req_o          (if_obi_req_o),
-        .obi_rready_o       (if_obi_rready_o),
-        .obi_resp_payload_i (if_obi_resp_payload_i),
-        .obi_req_payload_o  (if_obi_req_payload_o)
+        .obi                (if_obi)
     );
 
     lc_lsu u_lsu (
@@ -112,12 +99,7 @@ module lc_core
         .we_i               (lsu_we),
         .mem_size_i         (lsu_mem_size),
 
-        .obi_gnt_i          (lsu_obi_gnt_i),
-        .obi_rvalid_i       (lsu_obi_rvalid_i),
-        .obi_req_o          (lsu_obi_req_o),
-        .obi_rready_o       (lsu_obi_rready_o),
-        .obi_resp_payload_i (lsu_obi_resp_payload_i),
-        .obi_req_payload_o  (lsu_obi_req_payload_o)
+        .obi                (lsu_obi)
     );
 
 endmodule

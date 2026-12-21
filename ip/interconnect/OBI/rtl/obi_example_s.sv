@@ -5,16 +5,10 @@ module obi_example_s (
     input logic clk,
     input logic rst_n,
     
-    // Handshake
-    input logic req,
-    output logic gnt,
-    output logic rvalid,
-
-    // Payload (read-only example: only addr is used)
+    // OBI subordinate port (read-only example: only req and addr are used)
     /* verilator lint_off UNUSEDSIGNAL */
-    input obi_req_t req_payload,
+    obi_if.subordinate obi
     /* verilator lint_on UNUSEDSIGNAL */
-    output obi_resp_t resp_payload
 );
 
     typedef enum logic [1:0] {
@@ -34,20 +28,20 @@ module obi_example_s (
 
     always_comb begin
         state_next                = state;
-        gnt                = 1'b0;
-        rvalid             = 1'b0;
-        resp_payload.rdata = '0;
-        resp_payload.err   = 1'b0;
+        obi.gnt                = 1'b0;
+        obi.rvalid             = 1'b0;
+        obi.resp_payload.rdata = '0;
+        obi.resp_payload.err   = 1'b0;
 
         case (state)
-        IDLE: if (req) state_next = GNT;
+        IDLE: if (obi.req) state_next = GNT;
         GNT: begin
-            gnt = 1'b1;
+            obi.gnt = 1'b1;
             state_next = PROCESS;
         end
         PROCESS: begin
-            rvalid             = 1'b1;   // 1-cycle pulse
-            resp_payload.rdata = addr_reg;
+            obi.rvalid             = 1'b1;   // 1-cycle pulse
+            obi.resp_payload.rdata = addr_reg;
             state_next                = IDLE;
         end
         default: state_next = IDLE;
@@ -60,7 +54,7 @@ module obi_example_s (
         end else if (state == IDLE) begin
             addr_reg <= '0;
         end else if (state == GNT) begin
-            addr_reg <= req_payload.addr;
+            addr_reg <= obi.req_payload.addr;
         end 
     end
 

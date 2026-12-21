@@ -14,11 +14,7 @@ module lc_if
 
 
     // OBI's interface
-    input  logic obi_gnt_i, obi_rvalid_i,
-    output logic obi_req_o, obi_rready_o,
-
-    input  obi_resp_t obi_resp_payload_i,
-    output obi_req_t  obi_req_payload_o
+    obi_if.manager obi
 );
 
 // IF logic
@@ -66,11 +62,11 @@ logic can_issue;
 // A new request may go out when nothing is outstanding, or in the cycle the
 // outstanding response is accepted (back-to-back). This keeps at most one
 // request in flight on the OBI bus.
-assign can_issue         = (state == OBI_TX_IDLE) || (obi_rvalid_i && rready_int);
+assign can_issue         = (state == OBI_TX_IDLE) || (obi.rvalid && rready_int);
 
-assign obi_rready_o      = rready_int;
-assign obi_req_o         = re_i && rst_ni && can_issue;
-assign address_handshake = obi_req_o && obi_gnt_i;
+assign obi.rready      = rready_int;
+assign obi.req         = re_i && rst_ni && can_issue;
+assign address_handshake = obi.req && obi.gnt;
 assign ready_o           = address_handshake;
 
 always_ff @(posedge clk_i) begin
@@ -86,24 +82,24 @@ always_comb begin
     instr_int   =    '0;
     err_int     =  1'b0;
     rvalid_int  =  1'b0;
-    obi_req_payload_o      = OBI_REQ_RESET_VAL;
-    obi_req_payload_o.addr = pc_int;
-    obi_req_payload_o.be   = '1;  // full-word read
+    obi.req_payload      = OBI_REQ_RESET_VAL;
+    obi.req_payload.addr = pc_int;
+    obi.req_payload.be   = '1;  // full-word read
 
     case (state)
         OBI_TX_IDLE: begin
-            if (obi_req_o) begin
-                if (obi_gnt_i) begin
+            if (obi.req) begin
+                if (obi.gnt) begin
                     state_next = OBI_TX_DATA;
                 end
             end
         end
 
         OBI_TX_DATA: begin
-            if (obi_rvalid_i) begin
+            if (obi.rvalid) begin
                 rvalid_int = 1'b1;
-                instr_int  = obi_resp_payload_i.rdata;
-                err_int    = obi_resp_payload_i.err;
+                instr_int  = obi.resp_payload.rdata;
+                err_int    = obi.resp_payload.err;
                 if (rready_int) begin
                     if (address_handshake) begin
                         state_next = OBI_TX_DATA;

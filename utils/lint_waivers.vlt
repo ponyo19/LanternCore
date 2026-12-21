@@ -3,3 +3,7 @@ lint_off -rule IMPORTSTAR
 lint_off -rule UNUSEDPARAM -file "*" -match "*g_LC_CONFIG*"
 lint_off -rule UNUSEDPARAM -file "*/lc_pkg.sv"
 lint_off -rule UNUSEDPARAM -file "*/obi_pkg.sv"
+// A module linted on its own sees only its side of obi_if, so the other
+// side's signals look undriven/unused. Full links are checked in the SoC lint.
+lint_off -rule UNDRIVEN -file "*/obi_if.sv"
+lint_off -rule UNUSEDSIGNAL -file "*/obi_if.sv"

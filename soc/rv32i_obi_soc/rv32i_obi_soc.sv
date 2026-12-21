@@ -22,31 +22,33 @@ module rv32i_obi_soc #(
     output lc_err_t err_type_o
 );
 
-    // OBI link IF <-> ROM
-    logic if_obi_gnt, if_obi_rvalid;
-    logic if_obi_req, if_obi_rready;
-
-    obi_resp_t if_obi_resp_payload;
-    obi_req_t  if_obi_req_payload;
-
-    // OBI link LSU <-> RAM
-    logic lsu_obi_gnt, lsu_obi_rvalid;
-    logic lsu_obi_req, lsu_obi_rready;
-
-    obi_resp_t lsu_obi_resp_payload;
-    obi_req_t  lsu_obi_req_payload;
+    // OBI links: core side (full address) and memory side (offset address)
+    obi_if if_obi  ();
+    obi_if lsu_obi ();
+    obi_if rom_obi ();
+    obi_if ram_obi ();
 
     // The memories index from address 0: subtract each memory's base address.
     // Addresses below the base wrap to a large index and get an OBI error.
-    obi_req_t  rom_req_payload;
-    obi_req_t  ram_req_payload;
+    // (Point-to-point for now; the OBI xbar replaces this block.)
+    assign rom_obi.req          = if_obi.req;
+    assign rom_obi.rready       = if_obi.rready;
+    assign if_obi.gnt           = rom_obi.gnt;
+    assign if_obi.rvalid        = rom_obi.rvalid;
+    assign if_obi.resp_payload  = rom_obi.resp_payload;
+
+    assign ram_obi.req          = lsu_obi.req;
+    assign ram_obi.rready       = lsu_obi.rready;
+    assign lsu_obi.gnt          = ram_obi.gnt;
+    assign lsu_obi.rvalid       = ram_obi.rvalid;
+    assign lsu_obi.resp_payload = ram_obi.resp_payload;
 
     always_comb begin
-        rom_req_payload      = if_obi_req_payload;
-        rom_req_payload.addr = if_obi_req_payload.addr - ROM_BASE;
+        rom_obi.req_payload      = if_obi.req_payload;
+        rom_obi.req_payload.addr = if_obi.req_payload.addr - ROM_BASE;
 
-        ram_req_payload      = lsu_obi_req_payload;
-        ram_req_payload.addr = lsu_obi_req_payload.addr - RAM_BASE;
+        ram_obi.req_payload      = lsu_obi.req_payload;
+        ram_obi.req_payload.addr = lsu_obi.req_payload.addr - RAM_BASE;
     end
 
     lc_core u_core (
@@ -55,21 +57,8 @@ module rv32i_obi_soc #(
         .err_o                  (err_o),
         .err_type_o             (err_type_o),
 
-        // OBI port IF
-        .if_obi_gnt_i           (if_obi_gnt),
-        .if_obi_rvalid_i        (if_obi_rvalid),
-        .if_obi_req_o           (if_obi_req),
-        .if_obi_rready_o        (if_obi_rready),
-        .if_obi_resp_payload_i  (if_obi_resp_payload),
-        .if_obi_req_payload_o   (if_obi_req_payload),
-
-        // OBI port LSU
-        .lsu_obi_gnt_i          (lsu_obi_gnt),
-        .lsu_obi_rvalid_i       (lsu_obi_rvalid),
-        .lsu_obi_req_o          (lsu_obi_req),
-        .lsu_obi_rready_o       (lsu_obi_rready),
-        .lsu_obi_resp_payload_i (lsu_obi_resp_payload),
-        .lsu_obi_req_payload_o  (lsu_obi_req_payload)
+        .if_obi                 (if_obi),
+        .lsu_obi                (lsu_obi)
     );
 
     mem_obi_rom #(
@@ -78,12 +67,7 @@ module rv32i_obi_soc #(
     ) u_rom (
         .clk_i              (clk_i),
         .rst_ni             (rst_ni),
-        .obi_req_i          (if_obi_req),
-        .obi_rready_i       (if_obi_rready),
-        .obi_gnt_o          (if_obi_gnt),
-        .obi_rvalid_o       (if_obi_rvalid),
-        .obi_req_payload_i  (rom_req_payload),
-        .obi_resp_payload_o (if_obi_resp_payload)
+        .obi                (rom_obi)
     );
 
     mem_obi_ram #(
@@ -91,12 +75,7 @@ module rv32i_obi_soc #(
     ) u_ram (
         .clk_i              (clk_i),
         .rst_ni             (rst_ni),
-        .obi_req_i          (lsu_obi_req),
-        .obi_rready_i       (lsu_obi_rready),
-        .obi_gnt_o          (lsu_obi_gnt),
-        .obi_rvalid_o       (lsu_obi_rvalid),
-        .obi_req_payload_i  (ram_req_payload),
-        .obi_resp_payload_o (lsu_obi_resp_payload)
+        .obi                (ram_obi)
     );
 
 endmodule
