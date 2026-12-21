@@ -17,8 +17,8 @@ module lc_if
     input  logic obi_gnt_i, obi_rvalid_i,
     output logic obi_req_o, obi_rready_o,
 
-    input  obi_inst_resp_t obi_resp_payload_i,
-    output obi_inst_req_t  obi_req_payload_o
+    input  obi_resp_t obi_resp_payload_i,
+    output obi_req_t  obi_req_payload_o
 );
 
 // IF logic
@@ -86,8 +86,9 @@ always_comb begin
     instr_int   =    '0;
     err_int     =  1'b0;
     rvalid_int  =  1'b0;
-    obi_req_payload_o      = OBI_INST_REQ_RESET_VAL;
+    obi_req_payload_o      = OBI_REQ_RESET_VAL;
     obi_req_payload_o.addr = pc_int;
+    obi_req_payload_o.be   = '1;  // full-word read
 
     case (state)
         OBI_TX_IDLE: begin

@@ -54,7 +54,7 @@ async def control_monitor(dut, pc):
 
     while True:
         assert dut.req.value == 1, "The req signal should go HIGH"
-        assert dut.req_payload.value == pc, "The address should be stable in ADDRESS PHASE"
+        assert dut.req_addr.value == pc, "The address should be stable in ADDRESS PHASE"
 
         if dut.gnt.value == 1:
             break
@@ -283,7 +283,7 @@ async def back_to_back(dut):
         # ADDRESS PHASE
         assert dut.req.value == 1, "Next request should be issued immediately"
         assert dut.gnt.value == 1, "ROM should grant the request immediately"
-        assert dut.req_payload.value == pcs[i], "Incorrect request address"
+        assert dut.req_addr.value == pcs[i], "Incorrect request address"
 
         await RisingEdge(dut.clk_i)
         await ReadOnly()
@@ -438,7 +438,7 @@ async def ready_o_handshake(dut):
         hs = int(dut.req.value) and int(dut.gnt.value)
         assert int(dut.ready_o.value) == hs, "ready_o must equal req && gnt"
         if int(dut.ready_o.value):
-            assert int(dut.req_payload.value) == int(dut.pc_i.value), "Accepted address must be pc_i"
+            assert int(dut.req_addr.value) == int(dut.pc_i.value), "Accepted address must be pc_i"
 
         rsp = int(dut.rvalid.value) and int(dut.rready.value)
         outstanding += hs - rsp

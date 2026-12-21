@@ -15,15 +15,15 @@ module lc_core
     input  logic if_obi_gnt_i, if_obi_rvalid_i,
     output logic if_obi_req_o, if_obi_rready_o,
 
-    input  obi_inst_resp_t if_obi_resp_payload_i,
-    output obi_inst_req_t  if_obi_req_payload_o,
+    input  obi_resp_t if_obi_resp_payload_i,
+    output obi_req_t  if_obi_req_payload_o,
 
     // OBI port LSU
     input  logic lsu_obi_gnt_i, lsu_obi_rvalid_i,
     output logic lsu_obi_req_o, lsu_obi_rready_o,
 
-    input  obi_data_resp_t lsu_obi_resp_payload_i,
-    output obi_data_req_t  lsu_obi_req_payload_o
+    input  obi_resp_t lsu_obi_resp_payload_i,
+    output obi_req_t  lsu_obi_req_payload_o
 );
 
     // Pipeline <-> IF

@@ -13,8 +13,11 @@ module mem_obi_rom
     input  logic obi_req_i, obi_rready_i,
     output logic obi_gnt_o, obi_rvalid_o,
 
-    input  obi_inst_req_t  obi_req_payload_i,
-    output obi_inst_resp_t obi_resp_payload_o
+    // Read-only: we, be and wdata are ignored
+    /* verilator lint_off UNUSEDSIGNAL */
+    input  obi_req_t  obi_req_payload_i,
+    /* verilator lint_on UNUSEDSIGNAL */
+    output obi_resp_t obi_resp_payload_o
 );
 
 logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] rom [0:ROM_SIZE-1];

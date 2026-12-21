@@ -11,8 +11,8 @@ module mem_obi_ram
     input  logic obi_req_i, obi_rready_i,
     output logic obi_gnt_o, obi_rvalid_o,
 
-    input  obi_data_req_t  obi_req_payload_i,
-    output obi_data_resp_t obi_resp_payload_o
+    input  obi_req_t  obi_req_payload_i,
+    output obi_resp_t obi_resp_payload_o
 );
     logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] ram [0:RAM_SIZE-1];
 
@@ -25,13 +25,13 @@ module mem_obi_ram
     logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] rdata_int;
     logic err_int;
     logic mem_done, mem_req;
-    logic [DATA_ADDR_WIDTH-1:0] ram_addr;
+    logic [ADDR_WIDTH-1:0] ram_addr;
     logic out_of_bound;
 
     assign mem_req = obi_req_i && obi_gnt_o;
     assign obi_rvalid_o = mem_done;
     assign ram_addr = obi_req_payload_i.addr >> 2;
-    assign out_of_bound = (ram_addr >= DATA_ADDR_WIDTH'(RAM_SIZE)) ? 1'b1 : 1'b0;
+    assign out_of_bound = (ram_addr >= ADDR_WIDTH'(RAM_SIZE)) ? 1'b1 : 1'b0;
 
     //read
     always_ff @(posedge clk_i) begin

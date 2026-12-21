@@ -10,9 +10,11 @@ module obi_example_s (
     output logic gnt,
     output logic rvalid,
 
-    // Payload (e.g., instruction bus)
-    input obi_inst_req_t req_payload,
-    output obi_inst_resp_t resp_payload
+    // Payload (read-only example: only addr is used)
+    /* verilator lint_off UNUSEDSIGNAL */
+    input obi_req_t req_payload,
+    /* verilator lint_on UNUSEDSIGNAL */
+    output obi_resp_t resp_payload
 );
 
     typedef enum logic [1:0] {
@@ -23,7 +25,7 @@ module obi_example_s (
 
     state_t state, state_next;
 
-    logic [INSTR_DATA_WIDTH-1:0] addr_reg;
+    logic [DATA_WIDTH-1:0] addr_reg;
 
     always_ff @(posedge clk) begin
         if (!rst_n) state <= IDLE;

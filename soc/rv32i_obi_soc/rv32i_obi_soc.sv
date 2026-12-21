@@ -26,20 +26,20 @@ module rv32i_obi_soc #(
     logic if_obi_gnt, if_obi_rvalid;
     logic if_obi_req, if_obi_rready;
 
-    obi_inst_resp_t if_obi_resp_payload;
-    obi_inst_req_t  if_obi_req_payload;
+    obi_resp_t if_obi_resp_payload;
+    obi_req_t  if_obi_req_payload;
 
     // OBI link LSU <-> RAM
     logic lsu_obi_gnt, lsu_obi_rvalid;
     logic lsu_obi_req, lsu_obi_rready;
 
-    obi_data_resp_t lsu_obi_resp_payload;
-    obi_data_req_t  lsu_obi_req_payload;
+    obi_resp_t lsu_obi_resp_payload;
+    obi_req_t  lsu_obi_req_payload;
 
     // The memories index from address 0: subtract each memory's base address.
     // Addresses below the base wrap to a large index and get an OBI error.
-    obi_inst_req_t  rom_req_payload;
-    obi_data_req_t  ram_req_payload;
+    obi_req_t  rom_req_payload;
+    obi_req_t  ram_req_payload;
 
     always_comb begin
         rom_req_payload      = if_obi_req_payload;

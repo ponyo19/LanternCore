@@ -60,8 +60,10 @@ always_ff @(posedge clk_i) begin
 end
 
 logic req, gnt, rvalid, rready;
-obi_inst_req_t req_payload;
-obi_inst_resp_t resp_payload;
+obi_req_t req_payload;
+logic [ADDR_WIDTH-1:0] req_addr;  // tap for cocotb: the payload now also carries we/be/wdata
+assign req_addr = req_payload.addr;
+obi_resp_t resp_payload;
 
 logic rom_req, rom_rvalid, rom_rready;
 

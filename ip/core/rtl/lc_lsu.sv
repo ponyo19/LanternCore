@@ -28,8 +28,8 @@ module lc_lsu
     input  logic obi_gnt_i, obi_rvalid_i,
     output logic obi_req_o, obi_rready_o,
 
-    input  obi_data_resp_t obi_resp_payload_i,
-    output obi_data_req_t  obi_req_payload_o
+    input  obi_resp_t obi_resp_payload_i,
+    output obi_req_t  obi_req_payload_o
 );
     typedef enum logic { 
         IDLE = 1'b0,
@@ -72,7 +72,7 @@ module lc_lsu
 
     //req path
     always_comb begin 
-        obi_req_payload_o = OBI_DATA_REQ_RESET_VAL;
+        obi_req_payload_o = OBI_REQ_RESET_VAL;
         obi_req_payload_o.addr = {addr_i[31:2], 2'b00};
         obi_req_payload_o.we = we_i;
         case(mem_size_i)

@@ -27,8 +27,8 @@ module lc_if
     input  logic obi_gnt_i, obi_rvalid_i,
     output logic obi_req_o, obi_rready_o,
 
-    input  obi_inst_resp_t obi_resp_payload,
-    output obi_inst_req_t  obi_req_payload
+    input  obi_resp_t obi_resp_payload,
+    output obi_req_t  obi_req_payload
 );
 ```
 

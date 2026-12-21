@@ -39,8 +39,8 @@ module lc_lsu
     input  logic obi_gnt_i, obi_rvalid_i,
     output logic obi_req_o, obi_rready_o,
 
-    input  obi_data_resp_t obi_resp_payload_i,
-    output obi_data_req_t  obi_req_payload_o
+    input  obi_resp_t obi_resp_payload_i,
+    output obi_req_t  obi_req_payload_o
 );
 ```
 # Operations
