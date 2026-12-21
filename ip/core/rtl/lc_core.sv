@@ -3,7 +3,7 @@ module lc_core
     import lc_pkg::*;
     import obi_pkg::*;
 #(
-    parameter lc_config_t g_LC_CONFIG = LC_CONFIG_DEFAULT
+    parameter logic [XLEN-1:0] g_BOOT_ADDR = LC_BOOT_ADDR    // reset PC
 ) (
     input logic     clk_i,
     input logic     rst_ni,
@@ -18,9 +18,14 @@ module lc_core
     obi_if.manager lsu_obi
 );
 
+    // The OBI buses carry XLEN-wide addresses and data
+    if (obi_pkg::ADDR_WIDTH != XLEN || obi_pkg::DATA_WIDTH != XLEN) begin : g_obi_width_check
+        $error("lc_core: obi_pkg ADDR_WIDTH/DATA_WIDTH must equal XLEN");
+    end
+
     // Pipeline <-> IF
-    logic [g_LC_CONFIG.DATA_WIDTH-1:0] if_pc;
-    logic [g_LC_CONFIG.DATA_WIDTH-1:0] if_instr;
+    logic [XLEN-1:0] if_pc;
+    logic [XLEN-1:0] if_instr;
     logic           if_re;
     logic           if_req_ready;       // lc_if.ready_o:  request accepted
     logic           if_rsp_ready;       // pipeline.if_ready_o: IF/ID takes instr
@@ -28,9 +33,9 @@ module lc_core
     logic           if_err;
 
     // Pipeline <-> LSU
-    logic [g_LC_CONFIG.DATA_WIDTH-1:0] lsu_addr;
-    logic [g_LC_CONFIG.DATA_WIDTH-1:0] lsu_wdata;
-    logic [g_LC_CONFIG.DATA_WIDTH-1:0] lsu_rdata;
+    logic [XLEN-1:0] lsu_addr;
+    logic [XLEN-1:0] lsu_wdata;
+    logic [XLEN-1:0] lsu_rdata;
     logic           lsu_ready;
     logic           lsu_done;
     logic           lsu_err;
@@ -40,7 +45,9 @@ module lc_core
     logic           lsu_mem_unsigned;
     lc_mem_size_t   lsu_mem_size;
 
-    lc_pipeline u_pipeline (
+    lc_pipeline #(
+        .g_BOOT_ADDR (g_BOOT_ADDR)
+    ) u_pipeline (
         .clk_i              (clk_i),
         .rst_ni             (rst_ni),
 

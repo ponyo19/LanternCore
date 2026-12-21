@@ -1,8 +1,6 @@
 module lc_branch_unit 
     import lc_pkg::*;
-#(
-    parameter lc_config_t g_LC_CONFIG = LC_CONFIG_DEFAULT
-)(
+(
     input logic branch_i,
     input logic jal_i,
     input logic jalr_i,
@@ -12,11 +10,11 @@ module lc_branch_unit
     input logic lt_i,
     input logic ltu_i,
      
-    input logic [g_LC_CONFIG.DATA_WIDTH-1:0] offset_i,
-    input logic [g_LC_CONFIG.DATA_WIDTH-1:0] rs1_data_i,
-    input logic [g_LC_CONFIG.DATA_WIDTH-1:0] pc_i,
+    input logic [XLEN-1:0] offset_i,
+    input logic [XLEN-1:0] rs1_data_i,
+    input logic [XLEN-1:0] pc_i,
 
-    output logic [g_LC_CONFIG.DATA_WIDTH-1:0] branch_pc_o,
+    output logic [XLEN-1:0] branch_pc_o,
     output logic                              branch_sl_o
 );
 
@@ -30,7 +28,7 @@ always_comb begin
     end 
 
     else if (jalr_i) begin
-        branch_pc_o = (rs1_data_i + offset_i) & ~g_LC_CONFIG.DATA_WIDTH'(1);
+        branch_pc_o = (rs1_data_i + offset_i) & ~XLEN'(1);
         branch_sl_o = 1'b1;
     end
 

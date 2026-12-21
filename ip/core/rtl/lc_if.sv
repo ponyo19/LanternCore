@@ -6,10 +6,10 @@ module lc_if
     input logic rst_ni,
     input logic re_i,
 
-    input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] pc_i,
+    input  logic [XLEN-1:0 ] pc_i,
     input  logic ready_i,           // Downstream (IF/ID) accepts instr_o this cycle
     output logic ready_o,           // Request (re_i, pc_i) accepted this cycle
-    output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] instr_o,
+    output logic [XLEN-1:0 ] instr_o,
     output logic done_o, err_o,
 
 
@@ -18,10 +18,10 @@ module lc_if
 );
 
 // IF logic
-logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_int;
+logic [XLEN-1:0] pc_int;
 assign pc_int = pc_i;
 
-logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] instr_int, instr_r;
+logic [XLEN-1:0] instr_int, instr_r;
 logic rvalid_int, err_int, rready_int;
 logic reg_full, err_r;
 assign instr_o = reg_full ? instr_r : instr_int;

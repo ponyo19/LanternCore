@@ -1,5 +1,4 @@
 module mem_obi_ram
-    import lc_pkg::*;
     import obi_pkg::*;
 #(
     parameter RAM_SIZE = 256
@@ -10,7 +9,7 @@ module mem_obi_ram
     // OBI's interface
     obi_if.subordinate obi
 );
-    logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] ram [0:RAM_SIZE-1];
+    logic [DATA_WIDTH-1:0] ram [0:RAM_SIZE-1];
 
     typedef enum logic {
         IDLE = 1'b0,
@@ -18,7 +17,7 @@ module mem_obi_ram
     } state_t;
     state_t state, state_next;
 
-    logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] rdata_int;
+    logic [DATA_WIDTH-1:0] rdata_int;
     logic err_int;
     logic mem_done, mem_req;
     logic [ADDR_WIDTH-1:0] ram_addr;

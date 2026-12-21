@@ -12,8 +12,8 @@ module if_tb
     input logic re_i,
     input logic rom_en,
 
-    input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_i,
-    output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] instr_o,
+    input  logic [XLEN-1:0] pc_i,
+    output logic [XLEN-1:0] instr_o,
 
     output logic done_o, err_o,
     output logic ready_o

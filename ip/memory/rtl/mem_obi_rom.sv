@@ -1,5 +1,4 @@
 module mem_obi_rom
-    import lc_pkg::*;
     import obi_pkg::*;
 #(
     parameter ROM_FILE = "" ,
@@ -16,7 +15,7 @@ module mem_obi_rom
     /* verilator lint_on UNUSEDSIGNAL */
 );
 
-logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] rom [0:ROM_SIZE-1];
+logic [DATA_WIDTH-1:0] rom [0:ROM_SIZE-1];
 
 initial begin
     if (ROM_FILE != "") begin
@@ -25,7 +24,7 @@ initial begin
 end
 
 // ROM logic
-logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] rdata_int;
+logic [DATA_WIDTH-1:0] rdata_int;
 logic err_int;
 logic mem_done, mem_req;
 assign obi.rvalid = mem_done;

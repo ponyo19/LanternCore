@@ -1,9 +1,7 @@
 // Decoder Unit
 import lc_pkg::*;
 
-module lc_decoder #(
-    parameter lc_config_t g_LC_CONFIG = LC_CONFIG_DEFAULT
-) (
+module lc_decoder (
     input  logic [31:0]   instr_i,
 
     output logic [4:0]    rs1_addr_o, rs2_addr_o, rd_addr_o,

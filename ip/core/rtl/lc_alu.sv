@@ -1,14 +1,12 @@
 // ALU Unit
 import lc_pkg::*;
 
-module lc_alu #(
-    parameter lc_config_t g_LC_CONFIG = LC_CONFIG_DEFAULT
-) (
-    input logic [g_LC_CONFIG.DATA_WIDTH-1:0]    op_a_i,
-    input logic [g_LC_CONFIG.DATA_WIDTH-1:0]    op_b_i,
+module lc_alu (
+    input logic [XLEN-1:0]    op_a_i,
+    input logic [XLEN-1:0]    op_b_i,
     input lc_pkg::lc_alu_op_t                   alu_op_i,
 
-    output logic [g_LC_CONFIG.DATA_WIDTH-1:0]   alu_result_o,
+    output logic [XLEN-1:0]   alu_result_o,
     output logic                                eq_o,    // op_a == op_b
     output logic                                lt_o,    // op_a <  op_b, signed
     output logic                                ltu_o    // op_a <  op_b, unsigned
@@ -22,8 +20,8 @@ module lc_alu #(
             ALU_ADD: alu_result_o = op_a_i + op_b_i;
             ALU_SUB: alu_result_o = op_a_i - op_b_i;
             ALU_SLL: alu_result_o = op_a_i << op_b_i[4:0];
-            ALU_SLT: alu_result_o = {{(g_LC_CONFIG.DATA_WIDTH-1){1'b0}}, lt_o};
-            ALU_SLTU: alu_result_o = {{(g_LC_CONFIG.DATA_WIDTH-1){1'b0}}, ltu_o};
+            ALU_SLT: alu_result_o = {{(XLEN-1){1'b0}}, lt_o};
+            ALU_SLTU: alu_result_o = {{(XLEN-1){1'b0}}, ltu_o};
             ALU_XOR: alu_result_o = op_a_i ^ op_b_i;
             ALU_SRL: alu_result_o = op_a_i >> op_b_i[4:0];
             ALU_SRA: alu_result_o = signed'(op_a_i) >>> op_b_i[4:0];

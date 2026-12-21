@@ -1,15 +1,11 @@
 // Packages and structs
 package lc_pkg;
 
-    typedef struct packed {
-        int unsigned DATA_WIDTH;
-        int unsigned BOOT_ADDR;
-    } lc_config_t;
+    // Fixed by the ISA: RV32
+    localparam int unsigned XLEN = 32;
 
-    localparam lc_config_t LC_CONFIG_DEFAULT = '{
-        DATA_WIDTH: 32,
-        BOOT_ADDR: 32'h0000_1000
-    };
+    // Default reset PC; override with lc_core #(.g_BOOT_ADDR(...))
+    localparam logic [XLEN-1:0] LC_BOOT_ADDR = 32'h0000_1000;
 
     typedef enum logic [2:0] {
         LSU_MISALIGNED_ERR  = 'h00,

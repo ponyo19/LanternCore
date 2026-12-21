@@ -7,14 +7,12 @@
 ## Interface
 
 ```systemverilog
-module lc_alu #(
-    lc_config_t LC_CONFIG
-) (
-    input logic [LC_CONFIG.DATA_WIDTH-1:0]      op_a_i,
-    input logic [LC_CONFIG.DATA_WIDTH-1:0]      op_b_i,
+module lc_alu (
+    input logic [XLEN-1:0]      op_a_i,
+    input logic [XLEN-1:0]      op_b_i,
     input alu_top_T                             alu_op_i,
 
-    output logic [LC_CONFIG.DATA_WIDTH-1:0]     alu_result_o,
+    output logic [XLEN-1:0]     alu_result_o,
     output logic                                eq_o,    // op_a == op_b
     output logic                                lt_o,    // op_a <  op_b, signed
     output logic                                ltu_o    // op_a <  op_b, unsigned

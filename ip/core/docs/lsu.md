@@ -16,8 +16,8 @@ module lc_lsu
     input logic clk_i,
     input logic rst_ni,
 
-    input logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] addr_i,
-    input logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] wdata_i,
+    input logic [XLEN-1:0] addr_i,
+    input logic [XLEN-1:0] wdata_i,
 
     output logic ready_o    // LSU ready to accept new request
     output logic done_o,
@@ -27,7 +27,7 @@ module lc_lsu
     // Memory read signal
     input  logic re_i, 
     input  logic mem_unsigned_i,
-    output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] data_o,
+    output logic [XLEN-1:0] data_o,
 
     // Memory write signals
     input logic         we_i,

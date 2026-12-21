@@ -25,7 +25,9 @@
 //   response: lsu_done_i (one per accepted request)   -- consumed in EX
 module lc_pipeline
     import lc_pkg::*;
-(
+#(
+    parameter logic [XLEN-1:0] g_BOOT_ADDR = LC_BOOT_ADDR    // reset PC
+) (
     input logic clk_i,
     input logic rst_ni,
 
@@ -35,18 +37,18 @@ module lc_pipeline
     // --------------------------------------------------
     // IF
     // --------------------------------------------------
-    output  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] if_pc_o,
+    output  logic [XLEN-1:0] if_pc_o,
     output  logic if_re_o,
     output  logic if_ready_o,       // IF/ID ready to accept data
     input   logic if_ready_i,       // IF accepts the request this cycle
-    input   logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] if_instr_i,
+    input   logic [XLEN-1:0] if_instr_i,
     input   logic if_done_i, if_err_i,
 
     // --------------------------------------------------
     // LSU
     // --------------------------------------------------
-    output  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] lsu_addr_o,
-    output  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] lsu_wdata_o,
+    output  logic [XLEN-1:0] lsu_addr_o,
+    output  logic [XLEN-1:0] lsu_wdata_o,
 
     input   logic    lsu_ready_i,   // LSU accepts the request this cycle
     input   logic    lsu_done_i,
@@ -56,7 +58,7 @@ module lc_pipeline
     // Memory read signals
     output  logic lsu_re_o,
     output  logic lsu_mem_unsigned_o,
-    input   logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] lsu_data_i,
+    input   logic [XLEN-1:0] lsu_data_i,
 
     // Memory write signals
     output  logic lsu_we_o,
@@ -156,7 +158,7 @@ module lc_pipeline
 
     always_ff @(posedge clk_i) begin : fetch_state
         if (!rst_ni) begin
-            pc_reg     <= LC_CONFIG_DEFAULT.BOOT_ADDR;
+            pc_reg     <= g_BOOT_ADDR;
             if_pend    <= 1'b0;
             if_pend_pc <= '0;
             if_drop    <= 1'b0;
@@ -198,9 +200,7 @@ module lc_pipeline
     // ==================================================
     // ID
     // ==================================================
-    lc_decoder #(
-        .g_LC_CONFIG(LC_CONFIG_DEFAULT)
-    ) u_decoder (
+    lc_decoder u_decoder (
         .instr_i        (if_id_reg.instr),
 
         // To regfile
@@ -235,9 +235,7 @@ module lc_pipeline
         .illegal_o      (id_illegal)
     );
 
-    lc_regfile #(
-        .g_LC_CONFIG(LC_CONFIG_DEFAULT)
-    ) u_regfile (
+    lc_regfile u_regfile (
         .clk_i      (clk_i),
         .re_rs1_i   (1'b1),
         .re_rs2_i   (1'b1),
@@ -309,9 +307,7 @@ module lc_pipeline
         endcase
     end
 
-    lc_alu #(
-        .g_LC_CONFIG(LC_CONFIG_DEFAULT)
-    ) u_alu (
+    lc_alu u_alu (
         .op_a_i       (alu_op_a),
         .op_b_i       (alu_op_b),
         .alu_op_i     (id_ex_reg.ctrl.alu_op),
@@ -321,9 +317,7 @@ module lc_pipeline
         .ltu_o        (alu_ltu)
     );
 
-    lc_branch_unit #(
-        .g_LC_CONFIG(LC_CONFIG_DEFAULT)
-    ) u_branch (
+    lc_branch_unit u_branch (
         .branch_i      (id_ex_reg.ctrl.branch),
         .jal_i         (id_ex_reg.ctrl.jal),
         .jalr_i        (id_ex_reg.ctrl.jalr),

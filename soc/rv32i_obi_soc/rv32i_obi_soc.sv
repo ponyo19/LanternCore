@@ -12,7 +12,7 @@ module rv32i_obi_soc #(
     parameter              ROM_FILE = "",
     parameter int unsigned ROM_SIZE = 256,                          // words
     parameter int unsigned RAM_SIZE = 256,                          // words
-    parameter logic [31:0] ROM_BASE = LC_CONFIG_DEFAULT.BOOT_ADDR,
+    parameter logic [31:0] ROM_BASE = LC_BOOT_ADDR,
     parameter logic [31:0] RAM_BASE = 32'h0001_0000
 ) (
     input logic clk_i,
@@ -51,7 +51,9 @@ module rv32i_obi_soc #(
         ram_obi.req_payload.addr = lsu_obi.req_payload.addr - RAM_BASE;
     end
 
-    lc_core u_core (
+    lc_core #(
+        .g_BOOT_ADDR (ROM_BASE)
+    ) u_core (
         .clk_i                  (clk_i),
         .rst_ni                 (rst_ni),
         .err_o                  (err_o),
