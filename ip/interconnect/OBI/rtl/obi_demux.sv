@@ -1,0 +1,71 @@
+module obi_demux #(
+    parameter int unsigned N_S = 4                          // Number of subordinates
+) (
+    input logic             clk_i, rst_ni,
+    input logic [N_S-1:0]   select_i,                       // One-hot select signal
+    obi_if.subordinate      mng,
+    obi_if.manager          sub [N_S]                       // memory side
+);
+    import obi_pkg::*;
+
+    logic      [N_S-1:0] s_req_connect;                         // Routing choice
+
+    // Plain arrays for the subordinate side
+    logic      [N_S-1:0] s_req, s_rready, s_gnt, s_rvalid;
+    obi_req_t            s_req_payload;
+    obi_resp_t [N_S-1:0] s_resp;
+
+    // Response route, registered at the address handshake
+    logic [N_S-1:0] s_resp_connect;
+
+    logic req_handshake;
+    logic resp_handshake;
+    logic in_flight;
+
+    // Interface array <-> plain arrays
+    for (genvar j = 0; j < N_S; j++) begin : g_sub
+        assign sub[j].req          = s_req[j];
+        assign sub[j].rready       = s_rready[j];
+        assign sub[j].req_payload  = s_req_connect[j] ? s_req_payload : '0;
+        assign s_gnt[j]            = sub[j].gnt;
+        assign s_rvalid[j]         = sub[j].rvalid;
+        assign s_resp[j]          = sub[j].resp_payload;  
+    end
+
+    always_ff @(posedge clk_i) begin
+        if (!rst_ni) begin
+            s_resp_connect <= '0;
+            in_flight  <= 1'b0;
+        end else if (req_handshake) begin
+            s_resp_connect <= select_i;
+            in_flight  <= 1'b1;
+        end else if (resp_handshake) begin
+            in_flight  <= 1'b0;
+        end
+    end
+
+    always_comb begin : obi_demux
+        // Default values
+        mng.resp_payload = '0;
+
+        // Handshakes, seen from the manager port
+        req_handshake  = mng.req    && mng.gnt;
+        resp_handshake = mng.rvalid && mng.rready;
+
+        // Routing: only when nothing is open, or the open one retires this cycle
+        s_req_connect = (!in_flight || resp_handshake) ? select_i : '0;
+
+        // Address phase: 1 -> N via s_req_connect
+        s_req         = s_req_connect & {N_S{mng.req}};
+        s_req_payload = mng.req_payload;
+        mng.gnt       = |(s_gnt & s_req_connect);
+
+        // Response phase: N -> 1 via s_resp_connect
+        s_rready         = s_resp_connect & {N_S{mng.rready}};
+        mng.rvalid       = in_flight && |(s_rvalid & s_resp_connect);
+
+        for (int j = 0; j < N_S; j++)
+            if (s_resp_connect[j]) mng.resp_payload = s_resp[j];
+    end
+
+endmodule

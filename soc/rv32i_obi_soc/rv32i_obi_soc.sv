@@ -12,7 +12,7 @@ module rv32i_obi_soc #(
     parameter              ROM_FILE = "",
     parameter int unsigned ROM_SIZE = 256,                          // words
     parameter int unsigned RAM_SIZE = 256,                          // words
-    parameter logic [31:0] ROM_BASE = LC_BOOT_ADDR,
+    parameter logic [31:0] ROM_BASE = 32'h0000_0000,
     parameter logic [31:0] RAM_BASE = 32'h0001_0000
 ) (
     input logic clk_i,

@@ -5,7 +5,7 @@ package lc_pkg;
     localparam int unsigned XLEN = 32;
 
     // Default reset PC; override with lc_core #(.g_BOOT_ADDR(...))
-    localparam logic [XLEN-1:0] LC_BOOT_ADDR = 32'h0000_1000;
+    localparam logic [XLEN-1:0] LC_BOOT_ADDR = 32'h0000_0000;
 
     typedef enum logic [2:0] {
         LSU_MISALIGNED_ERR  = 'h00,
