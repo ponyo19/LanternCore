@@ -17,18 +17,14 @@ module lc_if
     input logic rst_ni,
     input logic re_i,
 
-    input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] pc_i,
+    input  logic [XLEN-1:0 ] pc_i,
     input  logic ready_i,
-    output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0 ] instr_o,
+    output logic [XLEN-1:0 ] instr_o,
     output logic done_o, err_o,
 
 
-    // OBI's interface
-    input  logic obi_gnt_i, obi_rvalid_i,
-    output logic obi_req_o, obi_rready_o,
-
-    input  obi_inst_resp_t obi_resp_payload,
-    output obi_inst_req_t  obi_req_payload
+    // OBI's interface (see ip/interconnect/OBI/rtl/obi_if.sv)
+    obi_if.manager obi
 );
 ```
 

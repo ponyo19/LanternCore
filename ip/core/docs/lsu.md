@@ -16,8 +16,8 @@ module lc_lsu
     input logic clk_i,
     input logic rst_ni,
 
-    input logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] addr_i,
-    input logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] wdata_i,
+    input logic [XLEN-1:0] addr_i,
+    input logic [XLEN-1:0] wdata_i,
 
     output logic ready_o    // LSU ready to accept new request
     output logic done_o,
@@ -27,7 +27,7 @@ module lc_lsu
     // Memory read signal
     input  logic re_i, 
     input  logic mem_unsigned_i,
-    output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] data_o,
+    output logic [XLEN-1:0] data_o,
 
     // Memory write signals
     input logic         we_i,
@@ -35,12 +35,8 @@ module lc_lsu
     // Memory access size
     input lc_mem_size_T mem_size_i,
 
-    // OBI's interface
-    input  logic obi_gnt_i, obi_rvalid_i,
-    output logic obi_req_o, obi_rready_o,
-
-    input  obi_data_resp_t obi_resp_payload_i,
-    output obi_data_req_t  obi_req_payload_o
+    // OBI's interface (see ip/interconnect/OBI/rtl/obi_if.sv)
+    obi_if.manager obi
 );
 ```
 # Operations

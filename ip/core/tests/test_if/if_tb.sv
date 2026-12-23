@@ -12,10 +12,11 @@ module if_tb
     input logic re_i,
     input logic rom_en,
 
-    input  logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] pc_i,
-    output logic [LC_CONFIG_DEFAULT.DATA_WIDTH-1:0] instr_o,
+    input  logic [XLEN-1:0] pc_i,
+    output logic [XLEN-1:0] instr_o,
 
-    output logic done_o, err_o
+    output logic done_o, err_o,
+    output logic ready_o
 );
 localparam DELAY_WIDTH = (L_MEM > 0) ? $clog2(L_MEM + 1) : 1;
 logic [DELAY_WIDTH-1:0] delay_cnt;
@@ -58,47 +59,56 @@ always_ff @(posedge clk_i) begin
     end
 end
 
+// IF side and ROM side of the OBI link; the tb inserts the rvalid delay between them
+obi_if if_obi  ();
+obi_if rom_obi ();
+
+// Plain signals for cocotb (it can't see into interfaces reliably)
 logic req, gnt, rvalid, rready;
-obi_inst_req_t req_payload;
-obi_inst_resp_t resp_payload;
+obi_req_t req_payload;
+logic [ADDR_WIDTH-1:0] req_addr;
+obi_resp_t resp_payload;
 
-logic rom_req, rom_rvalid, rom_rready;
+assign req          = if_obi.req;
+assign rready       = if_obi.rready;
+assign req_payload  = if_obi.req_payload;
+assign req_addr     = req_payload.addr;
+assign gnt          = rom_obi.gnt;
+assign resp_payload = rom_obi.resp_payload;
 
-assign rom_req    = rom_en && req;
-assign rvalid     = rom_rvalid && delay_end;
-assign rom_rready = rready && delay_end;
+logic rom_req;
+assign rom_req              = rom_en && req;
+assign rom_obi.req          = rom_req;
+assign rom_obi.rready       = rready && delay_end;
+assign rom_obi.req_payload  = req_payload;
+assign rvalid               = rom_obi.rvalid && delay_end;
+
+assign if_obi.gnt           = gnt;
+assign if_obi.rvalid        = rvalid;
+assign if_obi.resp_payload  = resp_payload;
 
 lc_if if_u (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
     .ready_i(ready_i),
+    .ready_o(ready_o),
     .re_i(re_i),
     .pc_i(pc_i),
     .instr_o(instr_o),
     .done_o(done_o),
     .err_o(err_o),
 
-    .obi_gnt_i(gnt),
-    .obi_rvalid_i(rvalid),
-    .obi_req_o(req),
-    .obi_rready_o(rready),
-    .obi_resp_payload_i(resp_payload),
-    .obi_req_payload_o(req_payload)
+    .obi(if_obi)
 );
 
-lc_pc_rom #(
+mem_obi_rom #(
     .ROM_FILE(ROM_FILE),
     .ROM_SIZE(ROM_SIZE)
 ) rom_u (
     .clk_i(clk_i),
     .rst_ni(rst_ni),
 
-    .obi_req_i(rom_req),
-    .obi_gnt_o(gnt),
-    .obi_rready_i(rom_rready),
-    .obi_rvalid_o(rom_rvalid),
-    .obi_req_payload_i(req_payload),
-    .obi_resp_payload_o(resp_payload)
+    .obi(rom_obi)
 );
 
 endmodule

@@ -54,7 +54,7 @@ async def control_monitor(dut, pc):
 
     while True:
         assert dut.req.value == 1, "The req signal should go HIGH"
-        assert dut.req_payload.value == pc, "The address should be stable in ADDRESS PHASE"
+        assert dut.req_addr.value == pc, "The address should be stable in ADDRESS PHASE"
 
         if dut.gnt.value == 1:
             break
@@ -283,7 +283,7 @@ async def back_to_back(dut):
         # ADDRESS PHASE
         assert dut.req.value == 1, "Next request should be issued immediately"
         assert dut.gnt.value == 1, "ROM should grant the request immediately"
-        assert dut.req_payload.value == pcs[i], "Incorrect request address"
+        assert dut.req_addr.value == pcs[i], "Incorrect request address"
 
         await RisingEdge(dut.clk_i)
         await ReadOnly()
@@ -413,3 +413,36 @@ async def buffer_full_test(dut):
 
 if __name__ == "__main__":
     generate_rom()
+
+
+@cocotb.test()
+async def ready_o_handshake(dut):
+    """ready_o pulses exactly on an accepted request, and at most one request is in flight"""
+
+    cocotb.start_soon(Clock(dut.clk_i, 10, unit="ns").start())
+
+    await reset(dut)
+
+    dut.rom_en.value = 1
+    dut.re_i.value = 1
+    dut.pc_i.value = 0
+
+    outstanding = 0
+    accepted = 0
+    for _ in range(300):
+        await FallingEdge(dut.clk_i)
+        dut.ready_i.value = random.random() < 0.6
+        dut.pc_i.value = random.randrange(ROM_SIZE) * 4
+        await ReadOnly()
+
+        hs = int(dut.req.value) and int(dut.gnt.value)
+        assert int(dut.ready_o.value) == hs, "ready_o must equal req && gnt"
+        if int(dut.ready_o.value):
+            assert int(dut.req_addr.value) == int(dut.pc_i.value), "Accepted address must be pc_i"
+
+        rsp = int(dut.rvalid.value) and int(dut.rready.value)
+        outstanding += hs - rsp
+        accepted += hs
+        assert 0 <= outstanding <= 1, f"{outstanding} requests in flight"
+
+    assert accepted > 50, f"Only {accepted} requests accepted"
