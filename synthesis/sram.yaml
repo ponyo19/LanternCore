@@ -1,0 +1,64 @@
+DESIGN_NAME: mem_obi_ram
+VERILOG_FILES:
+  - dir::../ip/interconnect/OBI/rtl/obi_pkg.sv
+  - dir::../ip/core/rtl/lc_pkg.sv
+  - dir::../ip/memory/rtl/mem_obi_ram.sv
+USE_SLANG: true
+# FUNCTIONAL: picks the clean branch of the PDK model when Yosys reads it as a black box
+# LC_USE_IHP_SRAM: selects the macro branch in mem_obi_ram.sv
+VERILOG_DEFINES: [FUNCTIONAL, LC_USE_IHP_SRAM]
+# Words addressable in the macro (the RTL default of 256 is for the flop RAM)
+SYNTH_PARAMETERS: [RAM_SIZE=2048]
+
+CLOCK_PORT: clk_i
+CLOCK_PERIOD: 12
+
+VDD_NETS: [VDD]
+GND_NETS: [VSS]
+
+# The macro is 416.64 x 626.7 um
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 600, 900]
+
+FP_MACRO_HORIZONTAL_HALO: 10
+FP_MACRO_VERTICAL_HALO: 10
+
+# 2048x32 is not in the ciel PDK, so its files come from the IHP-Open-PDK git clone
+# in the home directory. Everything else still uses the ciel PDK.
+MACROS:
+  RM_IHPSG13_1P_2048x32_c2_bm_bist:
+    gds:
+      - dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.ref/sg13g2_sram/gds/RM_IHPSG13_1P_2048x32_c2_bm_bist.gds
+    lef:
+      - dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.ref/sg13g2_sram/lef/RM_IHPSG13_1P_2048x32_c2_bm_bist.lef
+    vh:
+      - dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_2048x32_c2_bm_bist.v
+      - dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+    lib:
+      "*_typ_1p20V_25C":
+        - dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_2048x32_c2_bm_bist_typ_1p20V_25C.lib
+      "*_fast_1p32V_m40C":
+        - dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_2048x32_c2_bm_bist_fast_1p32V_m55C.lib
+      "*_slow_1p08V_125C":
+        - dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_2048x32_c2_bm_bist_slow_1p08V_125C.lib
+    instances:
+      u_sram:
+        location: [90, 200]
+        orientation: N
+
+# ---- Signoff DRC ----
+# The ciel PDK's KLayout deck flags the SRAM's own cells (Sdiod.d/e, Cnt.c.digibnd).
+# The git clone's newer deck fixes those rules, so use it.
+KLAYOUT_DRC_RUNSET: dir::../../../IHP-Open-PDK/ihp-sg13g2/libs.tech/klayout/tech/drc/ihp-sg13g2.drc
+# Magic checks the SRAM as its LEF outline; KLayout still checks its full GDS
+MAGIC_DRC_USE_GDS: false
+# That outline is one solid Metal3 block, which Magic treats as wide metal (M3.f needs
+# 0.6 um). Keep the router's Metal3 out of the 0.6 um below the macro's bottom edge.
+ROUTING_OBSTRUCTIONS:
+  - [Metal3, 90, 199.4, 506.64, 200]
+
+PDN_CFG: dir::pdn_sram.tcl
+# <instance regex> <grid VDD> <grid GND> <macro VDD pin> <macro GND pin>
+PDN_MACRO_CONNECTIONS:
+  - "u_sram VDD VSS VDDARRAY! VSS!"
+  - "u_sram VDD VSS VDD! VSS!"

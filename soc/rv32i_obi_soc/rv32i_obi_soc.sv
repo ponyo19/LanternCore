@@ -8,7 +8,7 @@
 import lc_pkg::*;
 import obi_pkg::*;
 
-module rv32_obi_soc #(
+module rv32i_obi_soc #(
     parameter              ROM_FILE = "",
     parameter int unsigned ROM_SIZE = 256,                          // words
     parameter int unsigned RAM_SIZE = 256,                          // words
