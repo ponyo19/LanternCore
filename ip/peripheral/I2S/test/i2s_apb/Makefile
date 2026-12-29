@@ -1,41 +1,19 @@
-
 .DEFAULT_GOAL := sim
 
 SIM ?= verilator
 TOPLEVEL_LANG ?= verilog
 
-# ----------------------------------------------
 # DIRECTORY
-# ----------------------------------------------
-IP_DIR       := $(abspath $(CURDIR)/../../../..)
-APB_DIR      := $(IP_DIR)/interconnect/APB/rtl
-REGISTER_DIR := $(IP_DIR)/peripheral/register
-RTL_DIR      := $(IP_DIR)/peripheral/I2S/rtl
+IP_DIR        := $(abspath $(CURDIR)/../../../..)
+OBI_DIR       := $(IP_DIR)/interconnect/OBI/rtl
+APB_DIR       := $(IP_DIR)/interconnect/APB/rtl
+REGISTER_DIR  := $(IP_DIR)/peripheral/register
 
-# ----------------------------------------------
-# PACKAGES
-# ----------------------------------------------
-VERILOG_SOURCES += $(REGISTER_DIR)/reg_pkg.sv
-VERILOG_SOURCES += $(APB_DIR)/apb_pkg.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_pkg.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_reg_pkg.sv
-
-# ----------------------------------------------
-# REGISTER INTERFACE AND APB ADAPTER
-# ----------------------------------------------
-VERILOG_SOURCES += $(REGISTER_DIR)/reg_field.sv
-VERILOG_SOURCES += $(APB_DIR)/apb_to_reg.sv
-
-# ----------------------------------------------
-# I2S 
-# ----------------------------------------------
-VERILOG_SOURCES += $(RTL_DIR)/fifo.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_clkgen.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_tx.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_rx.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_top.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_reg_top.sv
-VERILOG_SOURCES += $(RTL_DIR)/i2s_apb.sv
+# DEPENDENCY
+COMPILE_ARGS += -F $(REGISTER_DIR)/register_hw.f
+COMPILE_ARGS += -F $(APB_DIR)/../apb_hw.f
+COMPILE_ARGS += -F $(OBI_DIR)/../obi_hw.f
+COMPILE_ARGS += -F $(CURDIR)/../../i2s_hw.f
 
 VERILOG_SOURCES += $(CURDIR)/i2s_apb_tb.sv
 
