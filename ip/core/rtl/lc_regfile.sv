@@ -1,8 +1,6 @@
 module lc_regfile
     import lc_pkg::*;
-#(
-    parameter lc_config_t g_LC_CONFIG = LC_CONFIG_DEFAULT
-)(
+(
     input  logic                                clk_i,
 
     // Read ports
@@ -10,15 +8,15 @@ module lc_regfile
     input  logic                                re_rs2_i,
     input  logic [4:0]                        rs1_addr_i,
     input  logic [4:0]                        rs2_addr_i,
-    output logic [g_LC_CONFIG.DATA_WIDTH-1:0] rs1_data_o,
-    output logic [g_LC_CONFIG.DATA_WIDTH-1:0] rs2_data_o,
+    output logic [XLEN-1:0] rs1_data_o,
+    output logic [XLEN-1:0] rs2_data_o,
 
     // Write port
     input  logic                              wr_en_i,
     input  logic [4:0]                        wr_addr_i,
-    input  logic [g_LC_CONFIG.DATA_WIDTH-1:0] wr_data_i
+    input  logic [XLEN-1:0] wr_data_i
 );
-logic [g_LC_CONFIG.DATA_WIDTH-1:0] gpr [0:31];
+logic [XLEN-1:0] gpr [0:31];
 
 always_comb begin 
     rs1_data_o = (re_rs1_i && rs1_addr_i != 0) ? gpr[rs1_addr_i] : '0;

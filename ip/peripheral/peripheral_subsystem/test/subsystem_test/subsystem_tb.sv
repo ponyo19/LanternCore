@@ -33,7 +33,7 @@ module subsystem_tb (
     assign obi_rdata_o  = obi.resp_payload.rdata;
     assign obi_err_o    = obi.resp_payload.err;
 
-    peripheral_subsystem u_dut (
+    obi_periph_subsystem u_dut (
         .clk_i  (clk_i),
         .rst_ni (rst_ni),
         .obi    (obi),
