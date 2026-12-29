@@ -3,6 +3,7 @@
 SIM ?= verilator
 TOPLEVEL_LANG ?= verilog
 
+export PYTHONPATH := $(abspath $(CURDIR)/../common):$(PYTHONPATH)
 SUBSYSTEM_F ?= $(abspath $(CURDIR)/../../subsystem_hw.f)
 COMPILE_ARGS += -F $(SUBSYSTEM_F)
 VERILOG_SOURCES += $(CURDIR)/subsystem_tb.sv
@@ -11,11 +12,9 @@ VERILOG_SOURCES += $(CURDIR)/subsystem_tb.sv
 COCOTB_TOPLEVEL = subsystem_tb
 COCOTB_TEST_MODULES = test_peripheral_subsystem
 
-WAVES ?= 1
-ifeq ($(WAVES),1)
 EXTRA_ARGS += --trace --trace-structs
 EXTRA_ARGS += --no-public-flat-rw --public-depth 1
-SIM_BUILD := sim_build_waves
-endif
+
+export WAVES=1
 
 include $(shell cocotb-config --makefiles)/Makefile.sim
