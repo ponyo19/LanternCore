@@ -1,3 +1,0 @@
-[submodule "ip/interconnect/APB/apb"]
-	path = ip/interconnect/APB
-	url = https://github.com/pulp-platform/apb.git
