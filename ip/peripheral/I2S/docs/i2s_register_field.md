@@ -1,21 +1,65 @@
-# I²S Audio Controller
+# I²S Register Field
 
-A standalone SystemVerilog I²S controller for SoC integration. Support configurable sample width, slot width, clock divider and independent TX RX.
+Register field for SystemVerilog I²S controller. Support configurable sample width, slot width, clock divider and independent TX RX.
 
-## Architecture
+## Software programming considerations
 
-<p align="center">
-  <img src="docs/i2s_architecture.png" alt="I²S controller architecture showing the transmit and receive paths, FIFOs and clock generator" width="700">
-</p>
+All registers are 32 bits wide and word-aligned. Offsets are in bytes from the peripheral base address.
 
+### Register access
+- Reserved bits return zero when read and ignore writes.
+
+- Partial writes are supported for CTRL and CONFIG, including
+  individual bytes of CLK_DIV.
+
+- W1P fields generate a one-cycle pulse when written with a one
+  and return zero when read.
+
+- All register accesses complete without additional wait states.
+  
+- Failed transaction preserve register contents.
+  
+### TX FIFO behavior
+- Writing left data temporarily store the left-channel sample,
+  and this can be overwritten with subsequent write to left data.
+
+- Writing right data commits the complete stereo frame to TX FIFO.
+  One must write left -> right, else an error will occur.
+
+- Both data registers require a full 32-bit writes.
+
+- Reset will discard the incomplete frame.
+
+- Writing data when FIFO is full will trigger an error.
+
+### RX FIFO behavior
+- Reading left data will not consume the frame, while reading right
+  data will pop the current frame from RX FIFO.
+
+- Reading data when FIFO is empty will trigger an error.
+
+
+### Error conditions
+
+The register interface reports an access error under the following
+conditions.
+
+- Access to an unmapped register address.
+- Write to a read-only register.
+- Read from a write-only register.
+- Write to implemented CONFIG fields while CLK_EN is asserted.
+- Reserved sample width or slot width encoding.
+- Sample width exceeding slot width.
+- Zero clock divider.
+- Partial write to a TX data register.
+- Write to TX_DATA_R without a pending left sample.
+- Write data to full FIFO.
+- Read data to empty FIFO.
 
 
 ## Register map
 
-
 All registers are 32 bits wide and word-aligned. Offsets are in bytes from the peripheral base address.
-
-> **Important:** Keep `DATA_WIDTH`, `SLOT_WIDTH` and `CLK_DIV` stable while `CLK_EN` is set. Software and the SoC register interface are responsible for validating these settings.
 
 | Offset | Register    |  Access  | Description                                       |
 | :----: | :---------- | :------: | :------------------------------------------------ |
@@ -54,8 +98,9 @@ All registers are 32 bits wide and word-aligned. Offsets are in bytes from the p
 
 |  Bits   | Field        | Access |
 | :-----: | :----------- | :----- |
-| `31:20` | Reserved     | —      |
-| `19:4`  | `CLK_DIV`    | RW     |
+| `31:24` | Reserved     | —      |
+| `23:8`  | `CLK_DIV`    | RW     |
+|  `7:4`  | Reserved     | —      |
 |  `3:2`  | `SLOT_WIDTH` | RW     |
 |  `1:0`  | `DATA_WIDTH` | RW     |
 
@@ -80,8 +125,9 @@ All registers are 32 bits wide and word-aligned. Offsets are in bytes from the p
 
 |  Bits   | Field      | Access |
 | :-----: | :--------- | :----- |
-| `31:10` | Reserved   | —      |
-|  `9:5`  | `RX_LEVEL` | RO     |
+| `31:13` | Reserved   | —      |
+| `12:8`  | `RX_LEVEL` | RO     |
+|  `7:5`  | Reserved   | RO     |
 |  `4:0`  | `TX_LEVEL` | RO     |
 
 </td>

@@ -94,8 +94,10 @@ Configuration
 
 - `divisor_i` must be larger than 0.
 
-- Configuration inputs must remain stable while clock generation 
-  is enabled. Configuration management and validation are handled 
+- Configuration inputs must remain stable while receiver, transmitter
+  or clock is enabled.
+  
+- Configuration management and validation are handled 
   by software and the register interface.
 
 
