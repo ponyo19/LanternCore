@@ -13,10 +13,13 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge, Timer
 
 MASK32 = 0xFFFF_FFFF
+MISS = -1                  # "port" of a decode miss: select_i = 0, the demux answers with err
 
 
 def resp_for(port, addr, we, be, wdata):
     """Deterministic response a subordinate model returns for a request."""
+    if port == MISS:
+        return 0, 1
     rdata = ((port + 1) * 0x1111_0000) ^ addr ^ (wdata if we else 0)
     err = 1 if (port == 1 and (addr >> 2) % 7 == 0) else 0
     return rdata & MASK32, err
@@ -88,7 +91,7 @@ class Env:
         if self.cur is not None:
             port, addr, we, be, wdata = self.cur
             dut.m_req.value = 1
-            dut.select_i.value = 1 << port
+            dut.select_i.value = 0 if port == MISS else 1 << port
             dut.m_addr.value, dut.m_we.value, dut.m_be.value, dut.m_wdata.value = addr, we, be, wdata
         else:
             # payload and select are don't-care while req is low: drive garbage on purpose
@@ -136,7 +139,8 @@ class Env:
         if new:
             assert not self.pending or retire, f"cycle {self.cycle}: demux granted a 2nd outstanding request"
             port = self.cur[0]
-            assert s_gnt == (1 << port), f"cycle {self.cycle}: m_gnt without gnt from port {port}"
+            exp_gnt = 0 if port == MISS else 1 << port
+            assert s_gnt == exp_gnt, f"cycle {self.cycle}: m_gnt without gnt from port {port}"
             self.expect.append(resp_for(*self.cur))
             self.mgr_hs_cycles.append(self.cycle)
             self.cur = None
@@ -174,8 +178,9 @@ class Env:
         assert self.responses == len(txns), f"{self.responses} responses for {len(txns)} requests"
 
 
-def make_txns(n_s, count, ports=None):
-    ports = ports if ports is not None else [random.randrange(n_s) for _ in range(count)]
+def make_txns(n_s, count, ports=None, p_miss=0.0):
+    if ports is None:
+        ports = [MISS if random.random() < p_miss else random.randrange(n_s) for _ in range(count)]
     return [(p, random.getrandbits(30) << 2, random.getrandbits(1), random.getrandbits(4), random.getrandbits(32))
             for p in ports]
 
@@ -230,6 +235,20 @@ async def test_back_to_back_switch(dut):
 
 
 @cocotb.test()
+async def test_miss(dut):
+    """A decode miss (select_i = 0) is granted at once, answered with err = 1, and never reaches a port.
+    Misses also switch back-to-back with real ports at one handshake per cycle."""
+    random.seed(6)
+    n = await setup(dut)
+    ports = [MISS, 0, MISS, MISS, 1, MISS, 2 % n, 0]
+    env = Env(dut, n)
+    await env.run(make_txns(n, len(ports), ports=ports))
+    gaps = [b - a for a, b in zip(env.mgr_hs_cycles, env.mgr_hs_cycles[1:])]
+    assert all(g == 1 for g in gaps), f"expected a handshake every cycle, got gaps {gaps}"
+    assert sum(len(s.accepted) for s in env.subs) == sum(p != MISS for p in ports), "a miss reached a subordinate"
+
+
+@cocotb.test()
 async def test_rready_backpressure(dut):
     """Manager stalls rready: the response is held and routing does not switch."""
     random.seed(4)
@@ -249,9 +268,9 @@ async def test_blocks_while_open(dut):
 
 @cocotb.test()
 async def test_random(dut):
-    """Random grants, latencies, rready and idle gaps across all ports."""
+    """Random grants, latencies, rready, idle gaps and decode misses across all ports."""
     for seed in range(5):
         random.seed(100 + seed)
         n = await setup(dut) if seed == 0 else n
         env = Env(dut, n, p_ready=0.6, lat=(1, 4), p_rready=0.7, p_idle=0.3)
-        await env.run(make_txns(n, 400))
+        await env.run(make_txns(n, 400, p_miss=0.15))
