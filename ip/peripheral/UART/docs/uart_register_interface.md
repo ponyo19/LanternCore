@@ -74,8 +74,8 @@ The register interface reports an access error under the following
 conditions.
 
 - Access to an unmapped register address.
-- Write to a read-only register.
-- Read from a write-only register.
+- Write to a read-only field.
+- Read from a write-only field.
 - Violation to configuration protection.
 - Write data to full FIFO.
 - Read data to empty FIFO.
