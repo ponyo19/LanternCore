@@ -17,6 +17,11 @@ package obi_pkg;
         logic                  err;
     } obi_resp_t;
 
+    typedef struct packed {
+        logic [ADDR_WIDTH-1:0] base;
+        logic [ADDR_WIDTH-1:0] size;   // bytes, power of two; base aligned to size
+    } obi_addr_region_t;
+
     // Reset value
     parameter obi_req_t OBI_REQ_RESET_VAL = '{addr: '0, we: 1'b0, be: '0, wdata: '0};
 
